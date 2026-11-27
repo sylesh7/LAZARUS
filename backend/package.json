@@ -1,0 +1,23 @@
+{
+  "name": "lazarus",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@9.15.9",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "gate": "tsx gates/gate.ts",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "keys:new": "tsx scripts/keys-new.ts",
+    "accounts": "tsx scripts/accounts.ts"
+  },
+  "dependencies": {
+    "@lazarus/core": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "5.6.3",
+    "tsx": "4.19.2",
+    "vitest": "2.1.8",
+    "@types/node": "22.10.2"
+  }
+}
