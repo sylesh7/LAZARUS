@@ -11,8 +11,8 @@ Two things live here:
 
 | | |
 |---|---|
-| **Last green gate** | **`pnpm gate 5` GREEN** ✅ — all 9 checks of P0–P5 pass. |
-| **Next phase** | **Phase 6** — post-quantum helpers: ML-DSA-87, Shamir, QoreSeal, KEM registration (`LAZARUS-Backend.md` line 1955). |
+| **Last green gate** | **`pnpm gate 6` GREEN** ✅ — all 11 checks of P0–P6 pass. **PART 0 COMPLETE.** |
+| **Next phase** | **Phase 7** — Hardhat project, PQC interface, precompile mocks (`LAZARUS-Backend.md` line 2281). Start of PART A (the Solidity half). |
 | **Blocked on** | **nothing.** All 10 roles funded (13,390 QOR, 28 Nov). |
 | **Workspace root** | `lazarus/backend/` (run every `pnpm` command from there) |
 | **Node / pnpm** | v22.23.5 (`.nvmrc`) / 9.15.9 — new shell: `nvm use 22` |
@@ -33,7 +33,7 @@ Gates are **cumulative**: `pnpm gate 12` re-runs every check of P0…P12. Never 
 | | 3 · Native-lane sender and PQC key registration | 1252 | ✅ |
 | | 4 · EVM helpers and authorisation windows | 1473 | ✅ |
 | | 5 · Wire codec, digests and golden vectors | 1688 | ✅ |
-| | 6 · Post-quantum helpers (ML-DSA-87, Shamir, QoreSeal, KEM) | 1955 | ⬜ |
+| | 6 · Post-quantum helpers (ML-DSA-87, Shamir, QoreSeal, KEM) | 1955 | ✅ |
 | **PART A — Contract** (5) | | | |
 | | 7 · Hardhat project, PQC interface, precompile mocks | 2281 | ⬜ |
 | | 8 · `LazarusControl`: registration, owner key, bonds | 2468 | ⬜ |
@@ -278,6 +278,21 @@ ICD §6 implemented byte for byte and **frozen**. Offline, no spend. 6 tests.
 
 **Phase 8 must reproduce these four in Solidity.** If `LazarusControl`'s `abi.encode` disagrees by one field order, heartbeats verify locally and revert on chain — these snapshots are what makes that a test failure instead of a mystery.
 
-### ⬜ Phase 6 — Post-quantum helpers (ML-DSA-87, Shamir, QoreSeal, KEM)
+### ✅ Phase 6 — Post-quantum helpers · 28 Nov 2026 · `pnpm gate 6` GREEN — **PART 0 DONE**
 
-Not started. Will create: `packages/core/src/{pq,shards,seal,kem}.ts`, `packages/core/test/pq.test.ts`, `gates/checks/p06.ts`.
+5 hosts + OWNER published ML-KEM-1024 keys to the chain's KEM registry (6 txs, hashes in `evidence.ndjson`). 4 offline crypto tests pass.
+
+| File | What it is |
+|---|---|
+| `packages/core/src/pq.ts` | `signDigest` / `verifyDigest` — ML-DSA-87 over the 32 raw bytes of a keccak digest, deterministic (FIPS-204), and **asserts the 4,627-byte length** so a wrong-algorithm key fails here rather than on chain. `chainKeyOf(evmAddress)` reads the signer's registered key with a 10-min cache and **refuses a key that is not `proven`** — exactly what `LazarusControl` does (F29). `verifyByChainKey` is the local mirror of the on-chain check. |
+| `packages/core/src/shards.ts` | Shamir 3-of-5 over the 32-byte wallet seed. **`rebuildSeed` verifies the result**, because `shamir-secret-sharing` does not (F38): wrong shares silently produce a wrong secret, so we re-derive the qledger `accountId` and compare it against the one committed on chain, wiping the seed and throwing if it differs. This is the difference between a failed takeover and a **silently wrong wallet**. |
+| `packages/core/src/seal.ts` | QoreSeal wrappers. Every envelope is bound to a **purpose string** carrying agentId + epoch + index + phase, so a share sealed for epoch 1 cannot be opened as epoch 2 (tested). `sealMemKey` caps recipients at 3 so a MEMKEY post stays under 6 KiB. `sealSnapshot`/`openSnapshot` wrap `sealBatch`/`openBatch`; `SealedBatch.ciphertextCommitment` (SHA3-256) is the ICD's `blobCommit`. |
+| `packages/core/src/kem.ts` | `ensureKemRegistered` — idempotent `MsgRegisterKEMKey` (algorithmId 2 = ML-KEM-1024) |
+| `packages/core/test/pq.test.ts` | deterministic signing + flipped-bit rejection · 3-of-5 rebuild, 2 shares refused, **corrupted share caught** · share sealed to one host and not another, wrong epoch refused, SHARD_DEAL post fits · MEMKEY to 3 recipients fits, snapshot round-trips |
+| `gates/checks/p06.ts` | `p06-pq-unit` (unit) + `p06-kem-register` (paid) |
+
+**PART 0 COMPLETE.** All 10 roles funded, PQC-registered with possession proven, hosts + OWNER hold on-chain ML-KEM keys, the wire codec is frozen with golden vectors, and REST is rate-limit- and griefing-safe.
+
+### ⬜ Phase 7 — Hardhat project, PQC interface, precompile mocks
+
+Not started. Start of **PART A**. Will create `contracts/` as a **CommonJS** package (Hardhat 2 requirement — the only non-ESM corner of the repo), `IQorePQC.sol`, and mocks installed with `hardhat_setCode` for local tests only.
