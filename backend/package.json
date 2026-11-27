@@ -16,7 +16,8 @@
     "env:check": "tsx scripts/env-check.ts",
     "funder:scan": "tsx scripts/funder-scan.ts",
     "funder:sweep": "tsx scripts/funder-sweep.ts",
-    "pqc:register": "tsx scripts/register-pqc.ts"
+    "pqc:register": "tsx scripts/register-pqc.ts",
+    "abi:sync": "pnpm --filter @lazarus/contracts compile && tsx scripts/sync-abi.ts"
   },
   "dependencies": {
     "@cosmjs/stargate": "0.39.0",

@@ -11,8 +11,8 @@ Two things live here:
 
 | | |
 |---|---|
-| **Last green gate** | **`pnpm gate 8` GREEN** ✅ — all 13 checks of P0–P8 pass. |
-| **Next phase** | **Phase 9** — takeover fencing tests (`LAZARUS-Backend.md` line 2927). Tests only; the contract already contains the behaviour. |
+| **Last green gate** | **`pnpm gate 10` GREEN** ✅ — all 14 checks of P0–P10 pass. 12 Hardhat tests. |
+| **Next phase** | **Phase 11** — deploy `LazarusControl` to Diana and prove **real** ML-DSA-87 on chain (`LAZARUS-Backend.md` line 3138). Paid; ends PART A. |
 | **Blocked on** | **nothing.** All 10 roles funded (13,390 QOR, 28 Nov). |
 | **Workspace root** | `lazarus/backend/` (run every `pnpm` command from there) |
 | **Node / pnpm** | v22.23.5 (`.nvmrc`) / 9.15.9 — new shell: `nvm use 22` |
@@ -37,8 +37,8 @@ Gates are **cumulative**: `pnpm gate 12` re-runs every check of P0…P12. Never 
 | **PART A — Contract** (5) | | | |
 | | 7 · Hardhat project, PQC interface, precompile mocks | 2281 | ✅ |
 | | 8 · `LazarusControl`: registration, owner key, bonds | 2468 | ✅ |
-| | 9 · Takeover fencing tests | 2927 | ⬜ |
-| | 10 · Equivocation and retire tests, ABI sync | 3014 | ⬜ |
+| | 9 · Takeover fencing tests | 2927 | ✅ |
+| | 10 · Equivocation and retire tests, ABI sync | 3014 | ✅ |
 | | 11 · Deploy to Diana, real ML-DSA-87 on chain | 3138 | ⬜ |
 | **PART B — Rollup** (6) | | | |
 | | 12 · Create `lazarus-1`, bond the submitter | 3343 | ⬜ |
@@ -324,6 +324,24 @@ The fencing authority exists. 4 Hardhat tests pass. Written in one file, so P9/P
 
 **Known solc warning, accepted:** the `ownerPubkey` parameter of `registerAgent` shadows the `ownerPubkey(bytes32)` view. Behaviour is correct (inside the function the parameter wins, which is what every reference there wants) and it is what the doc specifies. Renaming would change only an ABI parameter label, which nothing keys on — not worth touching a contract later phases build against.
 
-### ⬜ Phase 9 — Takeover fencing tests
+### ✅ Phases 9 + 10 — Takeover fencing, equivocation, retire, ABI sync · 28 Nov 2026 · `pnpm gate 10` GREEN
 
-Not started. Tests only. Proves exact-epoch fencing, quorum, `D_AP` signatures, no duplicate approvers, no holder approval, no slashed hosts, and first-takeover-wins.
+**12 Hardhat tests passing.** The contract was written whole in P8, so these phases are tests plus the ABI bridge.
+
+**Takeover fencing proved (P9):** a 3-of-5 quorum moves epoch/holder/wallet/checkpoint together · `BadEpoch` on a skipped epoch · `CandidateIsHolder` · **the holder's own approval is refused** (`NotHost`) · `DuplicateApprover` on a repeated signer · `NotEnoughApprovals` below threshold · `BadSignature` on a forged one · and **first-takeover-wins**: after B's takeover lands, C's identical-epoch call reverts `BadEpoch`. That last one is the race resolution the lease rule (ICD §6.5 rule 6) delegates to the contract.
+
+**Slashing and retire proved (P10):** two heartbeats with the same `(epoch, seq)` but different checkpoints, both validly signed → host slashed, bond zeroed, **reporter's balance up exactly half the bond net of gas** (asserted to the wei), repeat attempt `HostSlashed` · `NotEquivocation` for identical heartbeats and for differing `seq` · `BadSignature` for a forged second sig · retire refuses a bad owner sig, refunds bonds exactly, and a retired agent then refuses `bondHost` with `AgentRetired`.
+
+| File | What it is |
+|---|---|
+| `contracts/test/LazarusControl.test.ts` | +8 tests in two describes. Each of `D_AP` and `D_HB` is also cross-checked against an independent `ethers.AbiCoder` encoding, so all four digests now have two independent encoders agreeing on field order. |
+| `gates/checks/p09.ts` | intentionally `checks: []` — `p08-contract-tests` runs the whole Hardhat suite, so it already covers P9 |
+| `scripts/sync-abi.ts` | `pnpm abi:sync` — compiles, then copies `abi` + `bytecode` to `packages/core/abi/LazarusControl.json`. **This is the CJS→ESM bridge**: the contracts package is CommonJS and never talks to the chain; the ESM side deploys with viem from this JSON. |
+| `packages/core/package.json` | `exports` now also maps `"./abi/*"` so `@lazarus/core/abi/LazarusControl.json` resolves |
+| `gates/checks/p10.ts` | `p10-abi-sync` (read) |
+
+Synced artifact: **41 ABI entries, 8,894 bytes of bytecode** — committed, so a deploy needs no Solidity toolchain.
+
+### ⬜ Phase 11 — Deploy to Diana, prove real ML-DSA-87 on chain
+
+Not started. Ends PART A. Deploys `LazarusControl` with viem, then proves (a) the deployed contract's digests equal `@lazarus/core/codec`'s for the same inputs on the real chain id, and (b) a **real** `pqcSign` signature passes `pqcVerify` in an `eth_call` while a flipped one fails. **Remember D7's note from P4: a scoped EVM window refuses contract creation, so the deploy must use `targets: []`.**

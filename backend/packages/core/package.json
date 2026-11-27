@@ -3,7 +3,10 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "exports": { "./*": "./src/*.ts" },
+  "exports": {
+    "./*": "./src/*.ts",
+    "./abi/*": "./abi/*"
+  },
   "dependencies": {
     "@anthropic-ai/sdk": "1.13.0",
     "@cosmjs/stargate": "0.39.0",
