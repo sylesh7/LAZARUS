@@ -11,8 +11,8 @@ Two things live here:
 
 | | |
 |---|---|
-| **Last green gate** | **`pnpm gate 2` GREEN** ✅ — all 6 checks of P0–P2 pass. |
-| **Next phase** | **Phase 3** — native-lane sender + PQC key registration (`LAZARUS-Backend.md` line 1252). First phase that spends; **funding is done, so it is unblocked.** |
+| **Last green gate** | **`pnpm gate 3` GREEN** ✅ — all 7 checks of P0–P3 pass. |
+| **Next phase** | **Phase 4** — EVM helpers and authorisation windows (`LAZARUS-Backend.md` line 1473). |
 | **Blocked on** | **nothing.** All 10 roles funded (13,390 QOR, 28 Nov). |
 | **Workspace root** | `lazarus/backend/` (run every `pnpm` command from there) |
 | **Node / pnpm** | v22.23.5 (`.nvmrc`) / 9.15.9 — new shell: `nvm use 22` |
@@ -30,7 +30,7 @@ Gates are **cumulative**: `pnpm gate 12` re-runs every check of P0…P12. Never 
 | | 0 · Tooling and repo bootstrap | 335 | ✅ |
 | | 1 · Keys, roles, logging, polite fetch, funding | 674 | ✅ |
 | | 2 · Robust REST (rate limits, wrapped posts, incremental search) | 1035 | ✅ |
-| | 3 · Native-lane sender and PQC key registration | 1252 | ⬜ |
+| | 3 · Native-lane sender and PQC key registration | 1252 | ✅ |
 | | 4 · EVM helpers and authorisation windows | 1473 | ⬜ |
 | | 5 · Wire codec, digests and golden vectors | 1688 | ⬜ |
 | | 6 · Post-quantum helpers (ML-DSA-87, Shamir, QoreSeal, KEM) | 1955 | ⬜ |
@@ -230,7 +230,21 @@ Rules: set `LZ_HB_MS=25000` in `.env` for all normal work and switch to `8000` o
 
 **Recoverable vs spent:** of the 13,390, the 10,000 stake (less 1% burn), the 1,000 submitter bond and the 1,000 challenge bond all come back. Permanently gone is ~100 (stake burn) + 500 (attacker burn; the other 500 goes to our own WATCHER) + ~200 fees ≈ **800 QOR**.
 
-### ⬜ Phase 3 — Native-lane sender and PQC key registration
+### ✅ Phase 3 — Native-lane sender and PQC key registration · 28 Nov 2026 · `pnpm gate 3` GREEN
 
-Not started. Will create: `packages/core/src/native.ts`, `scripts/register-pqc.ts`, `gates/checks/p03.ts`.
-**First phase that spends QOR** — it broadcasts a real `MsgRegisterPQCKeyV2` for each role. **Blocked until the faucet has funded the 10 accounts.**
+**All 10 roles now hold a registered ML-DSA-87 key with proof of possession on Diana.** First paid phase. Measured cost **0.105 QOR per account** (700,000 gas × 0.15 uqor) = **1.05 QOR total**, matching Appendix B's ~0.1 estimate. 10 tx hashes in `evidence.ndjson` (OPERATOR: `C1E8971B2E139960C118B10D7D1E55DBDA41F891FB406B14B81FA05B3C6448E2`).
+
+| File | What it is |
+|---|---|
+| `packages/core/src/native.ts` | `sendNative(acc, msgs, opts)` — **the only way LAZARUS sends a Cosmos-lane tx.** Hybrid-signs via `EthNativeSigner` (classical + ML-DSA-87). Four things it does that matter later: (1) **per-sender serial queue** so two concurrent calls from one account cannot collide on sequence; (2) **retries sequence mismatch** 4× with backoff, for when another process shares the account; (3) **swaps in `createRdkRegistry()`** when any message is `/qorechain.rdk.*`, because the SDK's default registry predates v3.2.8 (F25) — and **throws if rdk and pqc/evm messages are mixed in one tx**, since they need different registries; (4) `gasFor(kind)` table, overridable per kind with `LZ_GAS_<KIND>`. Also `ensurePqcRegistered` (idempotent; **throws if a different key is already registered** rather than bricking the account) and `onChainPqcKey`. |
+| `scripts/register-pqc.ts` | `pnpm pqc:register` — registers every role, and **fails loudly if `proven` is false**, because `LazarusControl` requires `possessionProven` (F29) |
+| `gates/checks/p03.ts` | `p03-register-all`, the first `paid` check. `run()` broadcasts once and memoises; `verify()` then re-checks on chain for free, comparing the registered pubkey byte-for-byte against the locally derived one. |
+
+**Confirmed the paid-memo mechanism works end to end:** a second `pnpm gate 3` printed `verified saved result from …` and spent nothing. Later gates re-run P3 for free; `--redo p03-register-all` would force a re-spend.
+
+**Hardening over the doc (not a deviation):** the doc's `fetchPqcStatus` calls use global `fetch`, bypassing the rate limiter. With 10 roles × 2 calls that is 20 unthrottled requests against a ~8 req/s endpoint (F34). Now passes `politeFetch`, as does `EthNativeSigner`'s `signBytesVersion: "auto"` lookup.
+
+### ⬜ Phase 4 — EVM helpers and authorisation windows
+
+Not started. Will create: `packages/core/src/evm.ts`, `gates/checks/p04.ts`.
+Needs an open EVM authorisation window per sender (F23) — a registered ML-DSA-87 key is the precondition, and P3 just satisfied it.

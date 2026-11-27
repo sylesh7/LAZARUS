@@ -15,7 +15,8 @@
     "funder:check": "tsx scripts/funder-check.ts",
     "env:check": "tsx scripts/env-check.ts",
     "funder:scan": "tsx scripts/funder-scan.ts",
-    "funder:sweep": "tsx scripts/funder-sweep.ts"
+    "funder:sweep": "tsx scripts/funder-sweep.ts",
+    "pqc:register": "tsx scripts/register-pqc.ts"
   },
   "dependencies": {
     "@cosmjs/stargate": "0.39.0",
