@@ -11,9 +11,9 @@ Two things live here:
 
 | | |
 |---|---|
-| **Last green gate** | `pnpm gate 0` ✅ |
-| **Next phase** | **Phase 1** — keys, roles, logging, polite fetch, funding (`LAZARUS-Backend.md` line 674) |
-| **Blocked on** | nothing in code. P12+ is blocked on 10,000 QOR landing in OPERATOR. |
+| **Last green gate** | **`pnpm gate 2` GREEN** ✅ — all 6 checks of P0–P2 pass. |
+| **Next phase** | **Phase 3** — native-lane sender + PQC key registration (`LAZARUS-Backend.md` line 1252). First phase that spends; **funding is done, so it is unblocked.** |
+| **Blocked on** | **nothing.** All 10 roles funded (13,390 QOR, 28 Nov). |
 | **Workspace root** | `lazarus/backend/` (run every `pnpm` command from there) |
 | **Node / pnpm** | v22.23.5 (`.nvmrc`) / 9.15.9 — new shell: `nvm use 22` |
 
@@ -28,8 +28,8 @@ Gates are **cumulative**: `pnpm gate 12` re-runs every check of P0…P12. Never 
 |---|---|---|---|
 | **PART 0 — Ground** (7) | | | |
 | | 0 · Tooling and repo bootstrap | 335 | ✅ |
-| | 1 · Keys, roles, logging, polite fetch, funding | 674 | ⬜ |
-| | 2 · Robust REST (rate limits, wrapped posts, incremental search) | 1035 | ⬜ |
+| | 1 · Keys, roles, logging, polite fetch, funding | 674 | ✅ |
+| | 2 · Robust REST (rate limits, wrapped posts, incremental search) | 1035 | ✅ |
 | | 3 · Native-lane sender and PQC key registration | 1252 | ⬜ |
 | | 4 · EVM helpers and authorisation windows | 1473 | ⬜ |
 | | 5 · Wire codec, digests and golden vectors | 1688 | ⬜ |
@@ -80,6 +80,11 @@ Gates are **cumulative**: `pnpm gate 12` re-runs every check of P0…P12. Never 
 | D1 | Repo root is `lazarus/` | Workspace root is `lazarus/backend/`; `lazarus/frontend/` is the frontend person's tree | Same monorepo internals (`packages/`, `services/`, `gates/`, `contracts/`); only the root path moved. All doc-relative paths hold inside `backend/`. |
 | D2 | Node 22 LTS ("must print v22.x") | Node **v22.23.5** via nvm, pinned by `backend/.nvmrc`; `nvm alias default 22` set | Exactly the required major. |
 | D3 | pnpm 9.15.9 | pnpm **9.15.9** via corepack (machine default was 9.15.0) | Matches `packageManager` in root `package.json`. |
+| **D4** | Phase 1.6: "Add to `packages/core/package.json` nothing (deps already there)" | **Doc gap.** Root-level `gates/` and `scripts/` import `@qorechain/rdk` / `@qorechain/sdk` *directly*, but those were only deps of `packages/core` — pnpm's isolated layout made them unresolvable and `pnpm typecheck` failed with TS2307. Added `@qorechain/{rdk,sdk,evm,qoreseal}` + `viem` to the **root** `package.json` at the same pinned versions. | Identical version specs, so pnpm dedupes to one copy — no duplicate runtime state. Pre-empts the same failure in every later phase's gate check. |
+
+| **D5** | Phase 2.3: `rollups.find((r) => r.executionVm === "qledger-v1" && r.status === "active")` | **Doc bug, broken two ways.** (a) `RollupView` has no `executionVm` field, so this is a TS error under `strict`; (b) the RDK's `mapRollupView` maps only `vm_type`, and on live Diana **`vm_type` is the string `"custom"` for all 18 rollups** — the field that actually carries `"qledger-v1"` is `execution_vm`, which the SDK never maps. So the check could not compile, and would have matched nothing if it had. Added `listRawRollups()` / `listQledgerRollups()` / `rollupIdTaken()` to `rest.ts`, reading `GET /qorechain/rdk/v1/rollups` directly. | Verified against the live route: 14 active `qledger-v1` rollups found, and the rewritten check read real entries from one. `rollupIdTaken()` also gives Phase 12 the uniqueness check it needs. |
+
+| **D6** | Every `LZ_*` / `QORE_*` setting comes from the **shell** (`export LZ_PEER_TOKEN=$(openssl rand -hex 16)`, systemd `Environment=`) | **Nothing in the repo ever read `.env`**, so a value put there was silently ignored and the built-in default applied — a trap that would have cost hours at P18/P21/P30. Added a 15-line `loadDotEnv()` at the top of `env.ts` (runs before `NET`/`ROLLUP_ID` are evaluated) reading `backend/.env`. **A real environment variable still wins**, so Phase 33's systemd units and `LZ_X=1 pnpm …` override the file as the doc intends. No `dotenv` dependency added. Also added `pnpm env:check`. | `.env` is gitignored and mode 600. An empty value is skipped, so a blank line means "use the default" rather than "set it to empty string". |
 
 ### Facts re-verified against reality
 
@@ -87,6 +92,8 @@ Gates are **cumulative**: `pnpm gate 12` re-runs every check of P0…P12. Never 
 |---|---|---|
 | 27 Nov 2026 | `npm view` on the four pinned chain packages | `@qorechain/rdk@0.9.0`, `@qorechain/sdk@0.14.0`, `@qorechain/evm@0.14.0`, `@qorechain/qoreseal@0.1.0` all exist at exactly the pinned versions. Doc's F-table dependencies are real. |
 | 27 Nov 2026 | nested SDK copy (Phase 0.3 note) | `@qorechain/rdk@0.9.0` does pull a nested `@qorechain/sdk@0.10.x`. Expected, not an error. |
+| 28 Nov 2026 | SDK/RDK exports the build depends on | All present: `generateMnemonic`, `deriveUnifiedAccount`, `UnifiedAccount{cosmos,evm,privateKey,pqc}`, `EthNativeSigner`, `pqcSign`/`pqcVerify`, `signProofOfPossession`, `buildRegisterPqcKeyMsg`, `RestClient(baseUrl, {fetch})` with `getParams/getBalance/getLatestHeight/isProtocolFeatureEnabled`. |
+| **28 Nov 2026** | **`p01-chain` run against live Diana — whole F-table confirmed** | height **10,865,259**; `minStakeForRollup` **10000000000** uqor = 10,000 QOR (F6 ✓); `minSubmitterBond` **1000000000** = 1,000 QOR (F7 ✓); challenge window **3600 s** (F10 ✓); `postedDataFeePerByte` **10** (F14 ✓); retention **648000** blocks (F18 ✓); protocol features `rdk-post-rollup-data` + `rdk-based-sequencing` + `rdk-optimistic-reexec` all enabled (F5 ✓); precompiles **`0x…0A01` and `0x…0A02` ACTIVE** (F27 ✓ — Part A depends on these); EVM chain id **9800** (F1 ✓). **No deviation found. The spec is accurate.** |
 
 ---
 
@@ -115,7 +122,115 @@ Toolchain installed: Node v22.23.5 (nvm, set as default), pnpm 9.15.9 (corepack)
 
 **Gotchas for later:** the gate's `paid` memo means a re-run never re-spends QOR — use `--redo <checkId>` to force one. `gates/gate.ts` imports `@lazarus/core/env`, so Phase 1 must keep exporting `STATE_DIR`.
 
-### ⬜ Phase 1 — Keys, roles, logging, polite fetch, funding
+### ✅ Phase 1 — Keys, roles, logging, polite fetch, funding · 28 Nov 2026 · GREEN (funded)
 
-Not started. Will create: `packages/core/src/env.ts` (real one, replaces stub), `bytes.ts`, `log.ts`, `polite.ts`, `scripts/keys-new.ts`, `scripts/accounts.ts`, `gates/checks/p01.ts`.
-Needs out-of-band: faucet × 10 accounts, and 13,180 QOR from the funder to OPERATOR / WATCHER / ATTACKER.
+`pnpm typecheck` clean. `p01-keyfile` ✅ · `p01-chain` ✅ (live) · `p01-balances` ✅ — all 10 roles funded, see **Funding** below.
+
+| File | What it is |
+|---|---|
+| `packages/core/src/env.ts` | **replaced the Phase 0 stub.** `NET` (Diana endpoints, all env-overridable), `ROLLUP_ID`, `HOME`/`KEYS_FILE`/`STATE_DIR`/`EVIDENCE_FILE`/`DEPLOYMENTS_FILE`, the 10 `ROLES` + `HOST_ROLES`, `readKeyFile()` (**refuses a keys.env that is not mode 600**), `mnemonicOf`, `account(role)` → cached `deriveUnifiedAccount(mnemonic, 0)`, `stateDir()`, and `writeJson`/`readJson` with an atomic tmp+rename and a `$big`/`$hex` replacer so **bigint and Uint8Array survive a JSON round trip** |
+| `packages/core/src/bytes.ts` | the single hex convention: `hex()` always returns `0x`-lowercase, `bytes()` parses either form. Also `eqHex`, `isZeroHex`, `ZERO32`, `utf8`, `concatBytes`, `randomBytes`, `wipe`, `uqorToQor`. **The RDK returns hex *without* `0x` (F33) — never compare raw, always go through `hex()`.** |
+| `packages/core/src/log.ts` | `logger(svc)` → one JSON line per event to stdout; `evidence(kind, txHash, …)` appends to `~/.lazarus/evidence.ndjson` with an explorer URL. Phase 34 turns that file into `EVIDENCE.md`, so **every paid action must call `evidence()`** or it vanishes from the submission. |
+| `packages/core/src/polite.ts` | `politeFetch` — process-wide 140 ms spacing (≈7 req/s, F34), 6 tries, exponential backoff honouring `Retry-After`. **Every REST read in LAZARUS must go through it** or the public endpoint 429s. |
+| `scripts/keys-new.ts` | `pnpm keys:new` — 10 × 24-word mnemonics to `~/.lazarus/keys.env` mode 600. **Refuses to overwrite an existing file** (that would orphan funded accounts). |
+| `scripts/accounts.ts` | `pnpm accounts` — prints the `qor1…`/`0x…` pair and balance per role. The faucet/funding worksheet. |
+| `gates/checks/p01.ts` | `p01-keyfile`, `p01-chain` (height, 3 protocol features, RDK params, both PQC precompiles, EVM chain id), `p01-balances` (≥ 1 QOR each) |
+| `package.json` (root) | +`@qorechain/{rdk,sdk,evm,qoreseal}` +`viem` — see **D4** |
+
+**Key material:** `~/.lazarus/keys.env`, mode `600`, 10 mnemonics, outside the repo. **Not backed up yet — the user must copy it to a password manager; losing it loses every funded account and the deployed contract's owner.**
+
+**Addresses to fund** (public, safe to share — in `docs/RUNBOOK.md`):
+
+| Role | `qor1…` | need |
+|---|---|---|
+| OPERATOR | `qor1x6n5ghs4p9z2hvdpslw3vuuu0etexardp8q79x` | 11,150 |
+| WATCHER | `qor1px0m96qqut0mc7eeaqu8r8h4x2z5qu9pss8xcw` | 1,020 |
+| ATTACKER | `qor1ktmqsxuk5f3jctaw4fx23ckzcl0gz4em8py6h5` | 1,010 |
+| HOST_A | `qor107g6w9q958u7qa04cuhhgd6ykrf3g73ylj7wvv` | 40 |
+| HOST_B | `qor1dreegswflp6us2eme2xr43vju26t955aukd978` | 40 |
+| HOST_C | `qor1zpnrc2262vlmutu97895ldagclrgwzmgr7tyv3` | 40 |
+| HOST_D | `qor1qeq7ph2x67ch6429qzj0kykrlnw94yvj90dl0s` | 40 |
+| HOST_E | `qor1wjzhjmy5mywt6z2pqe6dj9yfas59eqdrqxgpkj` | 40 |
+| PROVIDER | `qor1s58kwaqshxl4zd0qym46hgc4356cf8czwayawm` | 5 |
+| OWNER | `qor1dtdmexc497zyvqpp0gq3y8m0rprg5lejj97v5x` | 5 |
+
+### ✅ Phase 2 — Robust REST · 28 Nov 2026 · both P2 checks PASS (`pnpm gate 2` RED on `p01-balances` only)
+
+`pnpm typecheck` clean. `p02-rest-unit` ✅ 3 tests · `p02-read-live-inbox` ✅ **against live Diana**: 14 active qledger-v1 rollups found, read 3 entries from `augury-oracle` (another team's rollup), first poster `qor1r9zmaagpg69ggdphsqeefp39c2vgxphwuxwsk4`, 3,624 bytes.
+
+| File | What it is |
+|---|---|
+| `packages/core/src/rest.ts` | `collectPosts` + `hoistWrappedPosts` — walks a message tree to depth 32 and lifts any `MsgPostRollupData` hidden inside an authz `MsgExec` (or any wrapper) up to the top level. **This is the F35 griefing fix**: without it one wrapped post stalls `fetchQledgerEntries` for the whole rollup. `incrementalSearch` — tx searches are append-only, so each query is fetched in full once and thereafter only from the last height seen (`AND tx.height>=N`), de-duplicated by hash, 2 s freshness window. `robust()` patches a `RestClient` in place (idempotent, flag `__lazarusRobust`); `makeRest()` is the process-wide client. `fetchEntriesSafe()` survives a **pruned** posted-data record by reading on to the inbox head — safe because the inbox accumulator is a hash chain, so the head authenticates every earlier entry. Plus `listRawRollups`/`listQledgerRollups`/`rollupIdTaken` (see **D5**). |
+| `packages/core/test/rest.test.ts` | 3 offline tests: hoisting from `MsgExec`, hoisting from a nested wrapper while leaving a direct post alone, and the incremental-search call pattern (asserts the 2nd call carries `AND tx.height>=12`) |
+| `gates/checks/p02.ts` | `p02-rest-unit` + `p02-read-live-inbox`. Rewritten per **D5**, and hardened: it now walks **every** active qledger rollup until one reads, instead of betting on a single hard-coded `.find()` — other teams' rollups are not ours to depend on. |
+
+**Gotchas for later:** every REST read must go through `makeRest()` (rate limits, F34) and every entry read through `fetchEntriesSafe` (pruning, F18). `incrementalSearch` caches per query string, so a query built with a changing value (a height, a timestamp) silently defeats the cache — keep query strings stable.
+
+### ✅ Environment — one file for all 34 phases · 28 Nov 2026 · `pnpm env:check` clean
+
+Done ahead of the phases that need it, so no phase stops to ask for a setting.
+
+| File | What it is |
+|---|---|
+| `.env` (gitignored, mode 600) | **every** setting the 34 phases read, grouped by the phase that first needs it, each marked `[OK]` / `[YOU]` / `[OPT]` with where to get it. `LZ_PEER_TOKEN` generated (`openssl rand -hex 16`), `LZ_ALLOW_DIE=1` set so the P25 resurrection demo can kill the holder, `LZ_ROLLUP_ID=lazarus-1` confirmed free on chain. Everything else blank = documented default. |
+| `.env.example` (committed) | same file with secrets stripped — the template for the VPS and the other dev |
+| `packages/core/src/env.ts` | +`loadDotEnv()` — see **D6** |
+| `scripts/env-check.ts` | `pnpm env:check [phase]` — prints every setting, resolved value (secrets masked), the phase needing it, and what is actually missing. Catches `LZ_LLM=anthropic` with no API key, and a `LZ_PEER_TOKEN` under 16 chars, **before** a service throws at runtime. |
+| `scripts/funder-check.ts` | `pnpm funder:check` — read-only probe of an external funding wallet: address, balance, PQC registration, and whether we can sign for it. Reads `.env`, `keys.env` or `funder.env`. |
+
+**Still outstanding, and NOT settings** (no amount of config fixes these):
+
+| Need | Phase it blocks | Where |
+|---|---|---|
+| faucet QOR, 10 accounts | **P3** (first spending phase) | `dashboard.qorechain.io/faucet`, 100 QOR/acct/24 h |
+| 13,180 QOR → OPERATOR / WATCHER / ATTACKER | **P12** (rollup stake + bonds) | the funder; or `pnpm funder:check` then sweep |
+| `ANTHROPIC_API_KEY` | P21/P32 quality only — **never blocks a gate** (`LZ_LLM=mock` passes everything) | `console.anthropic.com` |
+| VPS 2 vCPU/2 GB Ubuntu 24.04 + domain | **P33 only** | any provider + Cloudflare tunnel |
+
+**Caveat found:** the doc's P33 cloudflared snippet maps hosts to ports **7401-7403**, but `peers.ts` defaults to **7101-7105**. `~/.hosts.json` is the source of truth — match the tunnel to it at P33, not the other way round.
+
+### ✅ Funding — all 10 roles, 13,390 QOR · 28 Nov 2026
+
+**Not from the faucet.** The faucet is a signed-in web form (100 QOR/acct/24 h) and rate-limited us out after one account; the SDK's `requestFaucet` needs a `faucetUrl` QoreChain deliberately does not publish, so it cannot be automated. We swept a funder wallet instead.
+
+**The trap that cost two wrong answers — read this before touching the funder again:**
+
+| | |
+|---|---|
+| funder address | `qor15egjn74n6nkgd9d75swh6ytqqwdmn8rufjd78v` |
+| derivation | **cosmos coin type 118** — `m/44'/118'/0'/0/0` via `deriveNativeAccount` |
+| **NOT** | `deriveUnifiedAccount` (eth-native, coin type 60). Same mnemonic, completely different `qor1…`, balance **0**. That is why the first check reported an empty wallet. |
+| PQC key | already registered on chain (`key_type: hybrid`, `algorithm_id: 1`, `possession_proven: true`). **`derivePqcCanonical(address, mnemonic)` reproduces it exactly** — verified by comparing against the on-chain `public_key`. `derivePqcLegacy` does **not** match. |
+| signing | hybrid required (Diana refuses `classical_only` since v3.2.3): `directSignerFromPrivateKey(nativeAcct.privateKey, "qor")` + that PQC keypair → `signAndBroadcastHybrid({ signBytesVersion: "auto", rest })` |
+| balance before / after | 15,099.865 → **1,709.115 QOR** left in the funder |
+
+| File | What it is |
+|---|---|
+| `scripts/funder-check.ts` | `pnpm funder:check` — read-only: address, balance, PQC status, and whether any key we can derive matches the registered one |
+| `scripts/funder-scan.ts` | `pnpm funder:scan` — **the script that found the money.** Scans coin type 60 **and** 118 across 8 indices and prints every funded address. Run this first whenever a wallet "looks empty". |
+| `scripts/funder-sweep.ts` | `pnpm funder:sweep` dry-runs, `--send` executes. One tx per recipient (a failure cannot take the others down); already-funded accounts are skipped, so it is safe to re-run. Writes an `evidence()` line per send. |
+| `package.json` (root) | +`@cosmjs/stargate@0.39.0` — same root-manifest gap as **D4** (`StargateClient` is the `HybridBroadcaster`) |
+
+Ten transactions, all code 0 — hashes in `~/.lazarus/evidence.ndjson`, OPERATOR's is
+`30AB899396239C691E22702720266253D9133B57942096999D1C7C7DE147D02B`.
+
+Final balances: OPERATOR **11,250** (11,150 + the one faucet hit) · WATCHER 1,020 · ATTACKER 1,010 · HOST_A–E 40 each · PROVIDER 5 · OWNER 5.
+
+#### ⚠️ Burn rate — the one budget risk left
+
+Doc §33.6 + Appendix B: a heartbeat costs **~0.11 QOR**, and `LZ_HB_MS` defaults to **8 s** (the demo profile) = ~50 QOR/**hour**. Only the holder heartbeats, and a host holds **40 QOR** — so **a holder left on the demo profile runs itself dry in about 45 minutes** and triggers an accidental resurrection.
+
+| Profile | `LZ_HB_MS` | Cost |
+|---|---|---|
+| demo (default) | `8000` | ~50 QOR/h · ~1,200/day — doc says *"never leave on"* |
+| steady | `25000` | ~16 QOR/h · ~380/day |
+| paused agent | — | **0** |
+
+Rules: set `LZ_HB_MS=25000` in `.env` for all normal work and switch to `8000` only while recording; pause the agent when idle; top hosts up from the faucet (1,000 QOR/day across 10 accounts easily covers 380/day) during judging **Dec 3–15**.
+
+**Recoverable vs spent:** of the 13,390, the 10,000 stake (less 1% burn), the 1,000 submitter bond and the 1,000 challenge bond all come back. Permanently gone is ~100 (stake burn) + 500 (attacker burn; the other 500 goes to our own WATCHER) + ~200 fees ≈ **800 QOR**.
+
+### ⬜ Phase 3 — Native-lane sender and PQC key registration
+
+Not started. Will create: `packages/core/src/native.ts`, `scripts/register-pqc.ts`, `gates/checks/p03.ts`.
+**First phase that spends QOR** — it broadcasts a real `MsgRegisterPQCKeyV2` for each role. **Blocked until the faucet has funded the 10 accounts.**

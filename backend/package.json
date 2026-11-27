@@ -3,16 +3,28 @@
   "private": true,
   "type": "module",
   "packageManager": "pnpm@9.15.9",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "gate": "tsx gates/gate.ts",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "keys:new": "tsx scripts/keys-new.ts",
-    "accounts": "tsx scripts/accounts.ts"
+    "accounts": "tsx scripts/accounts.ts",
+    "funder:check": "tsx scripts/funder-check.ts",
+    "env:check": "tsx scripts/env-check.ts",
+    "funder:scan": "tsx scripts/funder-scan.ts",
+    "funder:sweep": "tsx scripts/funder-sweep.ts"
   },
   "dependencies": {
-    "@lazarus/core": "workspace:*"
+    "@cosmjs/stargate": "0.39.0",
+    "@lazarus/core": "workspace:*",
+    "@qorechain/evm": "0.14.0",
+    "@qorechain/qoreseal": "0.1.0",
+    "@qorechain/rdk": "0.9.0",
+    "@qorechain/sdk": "0.14.0",
+    "viem": "2.21.54"
   },
   "devDependencies": {
     "typescript": "5.6.3",
