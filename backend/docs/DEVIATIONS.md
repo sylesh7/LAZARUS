@@ -11,8 +11,9 @@ Two things live here:
 
 | | |
 |---|---|
-| **Last green gate** | **`pnpm gate 10` GREEN** ✅ — all 14 checks of P0–P10 pass. 12 Hardhat tests. |
-| **Next phase** | **Phase 11** — deploy `LazarusControl` to Diana and prove **real** ML-DSA-87 on chain (`LAZARUS-Backend.md` line 3138). Paid; ends PART A. |
+| **Last green gate** | **`pnpm gate 11` GREEN** ✅ — all 18 checks of P0–P11 pass. **PART A COMPLETE.** |
+| **Next phase** | **Phase 12** — create the rollup `lazarus-1` and bond the submitter (`LAZARUS-Backend.md` line 3343). ⚠️ **Stakes 10,000 QOR.** Dry run first. |
+| **LazarusControl** | **`0x9dcb792febab3b8b03920c307db106fdf8bf9a94`** on Diana, block 10869743 |
 | **Blocked on** | **nothing.** All 10 roles funded (13,390 QOR, 28 Nov). |
 | **Workspace root** | `lazarus/backend/` (run every `pnpm` command from there) |
 | **Node / pnpm** | v22.23.5 (`.nvmrc`) / 9.15.9 — new shell: `nvm use 22` |
@@ -39,7 +40,7 @@ Gates are **cumulative**: `pnpm gate 12` re-runs every check of P0…P12. Never 
 | | 8 · `LazarusControl`: registration, owner key, bonds | 2468 | ✅ |
 | | 9 · Takeover fencing tests | 2927 | ✅ |
 | | 10 · Equivocation and retire tests, ABI sync | 3014 | ✅ |
-| | 11 · Deploy to Diana, real ML-DSA-87 on chain | 3138 | ⬜ |
+| | 11 · Deploy to Diana, real ML-DSA-87 on chain | 3138 | ✅ |
 | **PART B — Rollup** (6) | | | |
 | | 12 · Create `lazarus-1`, bond the submitter | 3343 | ⬜ |
 | | 13 · Inbox feed and Mirror (replay to head) | 3489 | ⬜ |
@@ -342,6 +343,29 @@ The fencing authority exists. 4 Hardhat tests pass. Written in one file, so P9/P
 
 Synced artifact: **41 ABI entries, 8,894 bytes of bytecode** — committed, so a deploy needs no Solidity toolchain.
 
-### ⬜ Phase 11 — Deploy to Diana, prove real ML-DSA-87 on chain
+### ✅ Phase 11 — `LazarusControl` LIVE on Diana · 28 Nov 2026 · `pnpm gate 11` GREEN — **PART A DONE**
 
-Not started. Ends PART A. Deploys `LazarusControl` with viem, then proves (a) the deployed contract's digests equal `@lazarus/core/codec`'s for the same inputs on the real chain id, and (b) a **real** `pqcSign` signature passes `pqcVerify` in an `eth_call` while a flipped one fails. **Remember D7's note from P4: a scoped EVM window refuses contract creation, so the deploy must use `targets: []`.**
+| | |
+|---|---|
+| address | **`0x9dcb792febab3b8b03920c307db106fdf8bf9a94`** |
+| deploy tx | `0x61fd70304e06d050b6f1715869344fa5052624cd980beee7159df2c7c8595866` |
+| block / gas | 10869743 · 1,989,783 gas |
+| explorer | `https://explore.qore.network/tx/0x61fd70...95866` |
+
+**Three things proved on the real chain, not in a mock:**
+
+1. **`p11-digests-match-chain`** — all four digests (`D_HB`, `D_AP`, `D_REG`, `D_RET`) computed by the deployed Solidity are **byte-identical** to `@lazarus/core/codec`'s, at chain id 9800 against the real contract address. The P5 golden vectors and the Solidity implementation are now the same thing. A host's heartbeat signature will verify on chain.
+2. **`p11-real-pqcverify`** — a genuine SDK `pqcSign` ML-DSA-87 signature returned `true` from the live `0x…0A01` precompile, and a **single flipped hex character returned `false`**. This is the claim the whole project rests on, and it is no longer taken on trust (F30 confirmed).
+3. **`p11-heights-agree`** — EVM block number and native REST height were **exactly equal** (`10869746` both). So `epochStartBlock` from the contract and inbox inclusion heights are the same counter, and the lease engine can mix them freely. The doc warned this might differ and force a workaround; it does not.
+
+| File | What it is |
+|---|---|
+| `packages/core/src/control.ts` | typed wrapper: `CONTROL_ABI`/`CONTROL_BYTECODE` from the synced JSON, `deployments()`/`saveDeployments()` against `~/.lazarus/deployments.json`, `controlAddress()` (throws a pointed error if undeployed), `domain()`, `getAgent()` normalising addresses to lowercase, `write()`/`read()` helpers |
+| `scripts/deploy-control.ts` | `pnpm deploy:control`. **Refuses to redeploy** unless `--force`, so a stray run cannot orphan a live contract. Uses `ensureWindow(..., targets: [])` — an **unscoped** window, because a scoped one refuses contract creation (the P4 trap). |
+| `gates/checks/p11.ts` | the four checks above; `p11-deploy` is `paid` and memoised, its `verify` re-reads bytecode at the address |
+
+**PART A COMPLETE.** The fencing authority is live and has verified real post-quantum signatures on chain.
+
+### ⬜ Phase 12 — Create `lazarus-1`, bond the submitter
+
+Not started. **The expensive one: 10,000 QOR stake (1% burned) + 1,000 QOR submitter bond.** OPERATOR holds 11,249 QOR, which covers it. The doc requires a **simulation dry run first**. `rollupIdTaken("lazarus-1")` was false on 28 Nov, but re-check — another team could take the name.
