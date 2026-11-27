@@ -11,8 +11,8 @@ Two things live here:
 
 | | |
 |---|---|
-| **Last green gate** | **`pnpm gate 12` GREEN** ✅ — all 19 checks of P0–P12 pass. |
-| **Next phase** | **Phase 13** — inbox feed + Mirror replay (`LAZARUS-Backend.md` line 3489). Offline unit tests + free reads. |
+| **Last green gate** | **`pnpm gate 13` GREEN** ✅ — all 21 checks of P0–P13 pass. |
+| **Next phase** | **Phase 14** — deposits, L2 transfers, Mirror vs the live chain (`LAZARUS-Backend.md` line 3781). Costs a 2 QOR deposit that stays in the rollup. |
 | **LazarusControl** | **`0x9dcb792febab3b8b03920c307db106fdf8bf9a94`** on Diana, block 10869743 |
 | **Rollup** | **`lazarus-1`** — active, qledger-v1, based, optimistic, 3600 s window, escrow 9,900 QOR |
 | **Money left** | OPERATOR 349 · WATCHER 1,020 (challenge bond) · ATTACKER 1,010 (demo bond) · hosts 40 each · funder reserve **609** |
@@ -45,7 +45,7 @@ Gates are **cumulative**: `pnpm gate 12` re-runs every check of P0…P12. Never 
 | | 11 · Deploy to Diana, real ML-DSA-87 on chain | 3138 | ✅ |
 | **PART B — Rollup** (6) | | | |
 | | 12 · Create `lazarus-1`, bond the submitter | 3343 | ✅ |
-| | 13 · Inbox feed and Mirror (replay to head) | 3489 | ⬜ |
+| | 13 · Inbox feed and Mirror (replay to head) | 3489 | ✅ |
 | | 14 · Deposits, L2 transfers, Mirror vs live chain | 3781 | ⬜ |
 | | 15 · Operator batcher (anchored ML-DSA-87 batches) | 3845 | ⬜ |
 | | 16 · Settlement receipts | 4080 | ⬜ |
@@ -392,6 +392,29 @@ Synced artifact: **41 ABI entries, 8,894 bytes of bytecode** — committed, so a
 | `scripts/funder-send.ts` | `pnpm funder:send <ROLE> <QOR> [--send]` — reusable top-up from the funder reserve, dry by default |
 | `gates/checks/p12.ts` | `p12-rollup-live`: active + qledger-v1 + based + creator is OPERATOR + bond ≥ chain minimum |
 
-### ⬜ Phase 13 — Inbox feed and Mirror (replay to the head)
+### ✅ Phase 13 — Inbox feed and Mirror · 28 Nov 2026 · `pnpm gate 13` GREEN
 
-Not started. Will create `packages/core/src/{feed,mirror,wallet}.ts`, `packages/core/test/mirror.test.ts`, `gates/checks/p13.ts`. Offline Mirror test + free live reads.
+**First LAZARUS post on our own rollup, read back decoded at sequence 1.** tx `D213FFFD7A47DACF1B52F5B454C6769628109FDBF45C43528BE9316779745609`.
+
+| File | What it is |
+|---|---|
+| `packages/core/src/feed.ts` | `InboxFeed` — in-order reader that **verifies the accumulator as it goes**: each range is folded through `qledgerAccumulate` from the previous `acc`, so a node serving altered payloads is caught rather than trusted. Reads in 64-entry windows, **throws if the count does not match the requested range** (a short read is corruption, not an edge case), persists to `~/.lazarus/state/feed/` so a restart resumes instead of re-downloading, decodes LAZARUS posts inline, and fans out to `onEntry` listeners (replaying history to a new listener). |
+| `packages/core/src/mirror.ts` | `Mirror` — qledger state at the inbox head via the RDK's **own** `executeQledger`, i.e. the same rules the chain re-runs in a fraud proof, so our view cannot drift from the chain's. **Refuses a gap** (`mirror gap at N`) rather than applying entries out of order. |
+| `packages/core/src/wallet.ts` | `postBytes` (6 KiB guard before broadcast), `deposit` (≥ 1 QOR, F20), and `L2Key` — an in-memory ML-DSA-44 qledger key with `transfer`/`withdraw`/`destroy()`. `providerL2()` derives PROVIDER's L2 key from its mnemonic so no extra secret is stored. |
+| `packages/core/test/mirror.test.ts` | offline: deposit → transfer moves balances and bumps the nonce; **a stale nonce is a silent no-op**, which is the chain's behaviour and the thing a replay must reproduce exactly |
+| `gates/checks/p13.ts` | `p13-mirror-unit` (unit) + `p13-post-and-read` (paid): post, then poll the feed up to 60 s until it decodes at its sequence |
+
+#### Measured gas for a post (Phase 20 will calibrate `LZ_GAS_POST`)
+
+| | |
+|---|---|
+| post size | 197 bytes |
+| **gas used** | **254,939** |
+| gas reserved | 700,000 (`DEFAULT_GAS.post`) |
+| charged | 0.105 QOR · **actual 0.038 QOR** |
+
+Cosmos charges the **full gas limit** × price, not gas used, so every post currently overpays ~2.75×. Phase 20 must re-measure with a **full-size heartbeat** (a 4,627-byte ML-DSA-87 signature makes a ~4.8 KiB post, far more gas than this 197-byte one) and set `LZ_GAS_POST` from that. Worth real money at the heartbeat rate.
+
+### ⬜ Phase 14 — Deposits, L2 transfers, Mirror vs the live chain
+
+Not started. Gate-only phase (`gates/checks/p14.ts`). Deposits 2 QOR L1→L2, transfers to PROVIDER's L2 account, and proves the Mirror shows both at the head **before any batch settles** — the point being that inbox order already fixes the outcome (F12).
