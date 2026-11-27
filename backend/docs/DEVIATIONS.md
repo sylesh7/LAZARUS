@@ -11,8 +11,8 @@ Two things live here:
 
 | | |
 |---|---|
-| **Last green gate** | **`pnpm gate 7` GREEN** ✅ — all 12 checks of P0–P7 pass. |
-| **Next phase** | **Phase 8** — `LazarusControl.sol` itself (`LAZARUS-Backend.md` line 2468). It must reproduce P5's four golden digests exactly. |
+| **Last green gate** | **`pnpm gate 8` GREEN** ✅ — all 13 checks of P0–P8 pass. |
+| **Next phase** | **Phase 9** — takeover fencing tests (`LAZARUS-Backend.md` line 2927). Tests only; the contract already contains the behaviour. |
 | **Blocked on** | **nothing.** All 10 roles funded (13,390 QOR, 28 Nov). |
 | **Workspace root** | `lazarus/backend/` (run every `pnpm` command from there) |
 | **Node / pnpm** | v22.23.5 (`.nvmrc`) / 9.15.9 — new shell: `nvm use 22` |
@@ -36,7 +36,7 @@ Gates are **cumulative**: `pnpm gate 12` re-runs every check of P0…P12. Never 
 | | 6 · Post-quantum helpers (ML-DSA-87, Shamir, QoreSeal, KEM) | 1955 | ✅ |
 | **PART A — Contract** (5) | | | |
 | | 7 · Hardhat project, PQC interface, precompile mocks | 2281 | ✅ |
-| | 8 · `LazarusControl`: registration, owner key, bonds | 2468 | ⬜ |
+| | 8 · `LazarusControl`: registration, owner key, bonds | 2468 | ✅ |
 | | 9 · Takeover fencing tests | 2927 | ⬜ |
 | | 10 · Equivocation and retire tests, ABI sync | 3014 | ⬜ |
 | | 11 · Deploy to Diana, real ML-DSA-87 on chain | 3138 | ⬜ |
@@ -309,6 +309,21 @@ Start of **PART A**. `Compiled 3 Solidity files successfully (evm target: paris)
 
 **Honesty note for `LIMITS.md`:** the mocks mean the local suite proves *logic*, not cryptography. Real ML-DSA-87 verification is only exercised against Diana's precompile in **Phase 11**, and that is the claim the submission can make.
 
-### ⬜ Phase 8 — `LazarusControl`: registration, owner key, bonds
+### ✅ Phase 8 — `LazarusControl.sol`, registration, owner key, bonds · 28 Nov 2026 · `pnpm gate 8` GREEN
 
-Not started. Writes the whole contract in one file (P9 and P10 behaviour included), plus `contracts/test/helpers.ts` and the registration/bond tests. **Must reproduce P5's four golden digests in Solidity** — a single field-order mismatch makes heartbeats verify locally and revert on chain.
+The fencing authority exists. 4 Hardhat tests pass. Written in one file, so P9/P10 behaviour (`recordTakeover`, `reportEquivocation`) is already in it and those phases add only tests.
+
+| File | What it is |
+|---|---|
+| `contracts/contracts/LazarusControl.sol` | ~320 lines. `registerAgent` (owner ML-DSA-87 sig over `D_REG`; **every host's key must be registered AND `possessionProven` AND exactly 2,592 bytes**, no duplicates, 2–8 hosts, `2 ≤ threshold ≤ n`), `bondHost` (payable, anyone may fund), `recordTakeover` (epoch must be **exactly** `epoch+1`; candidate a non-slashed host ≠ holder; ≥ threshold **distinct** non-slashed approvers, **holder's approval refused**, each sig verified by `pqcVerify` against that host's on-chain key), `reportEquivocation` (same host + same `(epoch, seq)` but **different digests**, both sigs valid → bond slashed, half to reporter, half to `0x…dEaD`), `retire` (owner `D_RET` → refunds bonds, and **re-credits the bond if a refund transfer fails** so it stays claimable). `nonReentrant` guards the two value-moving functions. The four digest helpers are `public view` so tests and TypeScript can cross-check them. |
+| `contracts/test/helpers.ts` | `installMocks()` writes the mock bytecode to the **real precompile addresses** with `hardhat_setCode`, so the contract's hard-coded `0x…0A01`/`0x…0A02` constants are exercised unchanged — no test-only indirection in the contract. |
+| `contracts/test/LazarusControl.test.ts` | digest golden cross-check against an independent `ethers.AbiCoder` encoding; register happy path + replay (`AgentExists`) + bad sig + **unproven host key**; bad host sets (too few, duplicate) and thresholds; bonding + `NotHost` + `NoValue` |
+| `gates/checks/p08.ts` | `p08-contract-tests` (read) |
+
+**Digest field order verified by hand against P5's TypeScript** — `D_REG`, `D_HB`, `D_AP`, `D_RET` all encode the same types in the same order, and `keccak256(abi.encode(address[]))` in Solidity equals viem's `keccak256(encodeAbiParameters([{type:"address[]"}], ...))` (both offset+length+elements). The P8 test proves the Solidity side against an independent encoder; **P11 proves TS↔Solidity equality live on Diana.**
+
+**Known solc warning, accepted:** the `ownerPubkey` parameter of `registerAgent` shadows the `ownerPubkey(bytes32)` view. Behaviour is correct (inside the function the parameter wins, which is what every reference there wants) and it is what the doc specifies. Renaming would change only an ABI parameter label, which nothing keys on — not worth touching a contract later phases build against.
+
+### ⬜ Phase 9 — Takeover fencing tests
+
+Not started. Tests only. Proves exact-epoch fencing, quorum, `D_AP` signatures, no duplicate approvers, no holder approval, no slashed hosts, and first-takeover-wins.
