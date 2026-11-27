@@ -1,0 +1,2 @@
+// Original Turbopack module 41840
+export default e=>{"use strict";var t=e.i(43476),a=e.i(71645),l=e.i(19085),r=e.i(28625),n=e.i(67730),s=e.i(64452),i=e.i(92183);e.s(["ShippedCard",0,function({value:e,suffix:o,label:c}){let d=(0,a.useRef)(null),u=(0,s.f)(e,1.6,(0,i.f)(d));return(0,t.jsx)("div",{ref:d,className:"flex-none",children:(0,t.jsx)(n.LedStage,{reflect:!0,lean:"soft",children:(0,t.jsx)(r.f,{label:c,children:(0,t.jsx)(l.LedMatrix,{text:`${String(u).padStart(String(e).length," ")}${o}`,density:3,label:`${e}${o} ${c}`})})})})}],41840)};

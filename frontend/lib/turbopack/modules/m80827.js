@@ -1,0 +1,2 @@
+// Original Turbopack module 80827
+export default e=>{"use strict";var t=e.i(43476),r=e.i(45173),n=e.i(1672);e.s(["f",0,function({children:e,deep:a=!1}){return(0,t.jsxs)("div",{className:n.default.root,"data-dark-section":"",children:[(0,t.jsx)(r.DarkEdge,{side:"top",className:n.default.top}),(0,t.jsx)("div",{className:`theme-dark ${a?n.default.deep:""}`,children:e}),(0,t.jsx)(r.DarkEdge,{side:"bottom",className:n.default.bottom})]})}])};

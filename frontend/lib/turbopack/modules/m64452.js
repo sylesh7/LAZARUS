@@ -1,0 +1,2 @@
+// Original Turbopack module 64452
+export default e=>{"use strict";var t=e.i(71645),a=e.i(65577);let l=e=>1-(1-e)**3;e.s(["f",0,function(e,r,n,s=l){let[i,o]=(0,t.useState)(0);return(0,t.useEffect)(()=>{if(!n)return;let t=matchMedia(a.h).matches,l=performance.now(),i=0,c=a=>{let n=t?1:Math.min(1,(a-l)/1e3/r);o(Math.round(e*s(n))),n<1&&(i=requestAnimationFrame(c))};return i=requestAnimationFrame(c),()=>cancelAnimationFrame(i)},[e,r,n,s]),i}])};

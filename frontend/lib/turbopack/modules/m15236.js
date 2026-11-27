@@ -1,0 +1,2 @@
+// Original Turbopack module 15236
+export default e=>{"use strict";var t=e.i(43476),r=e.i(76501);e.s(["f",0,function({title:e,softLine:n,description:a,centered:l=!1}){return(0,t.jsxs)("div",{className:`row-layout mb-64 ${r.default.root} ${l?"text-align-center align-items-center mx-auto":""}`,children:[e?(0,t.jsxs)("h2",{className:r.default.title,children:[e,n?(0,t.jsxs)(t.Fragment,{children:[" ",(0,t.jsx)("span",{className:"text-color-secondary display-block",children:n})]}):null]}):null,a?(0,t.jsx)("p",{className:"text-body-l",children:a}):null]})}])};

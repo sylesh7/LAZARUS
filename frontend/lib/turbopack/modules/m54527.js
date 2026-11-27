@@ -1,0 +1,2 @@
+// Original Turbopack module 54527
+export default e=>{"use strict";var t=e.i(43476),r=e.i(86509);let n={default:"border-default bg-default text-color-secondary",accent:"border-default bg-accent text-color-heading",selected:"border-accent bg-default text-color-heading"};e.s(["f",0,function({children:e,variant:a="default",icon:l}){return(0,t.jsxs)("span",{className:`y-align-center gap-12 radius-pill text-body ${n[a]} ${r.default.root}`,children:[l?(0,t.jsx)("span",{className:`icon-m x-align-left flex-none ${r.default.icon}`,children:l}):null,e]})}])};

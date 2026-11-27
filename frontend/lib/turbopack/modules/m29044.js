@@ -1,0 +1,2 @@
+// Original Turbopack module 29044
+export default e=>{"use strict";e.s(["f",0,function(e,t){let r=getComputedStyle(e),n=document.createElement("canvas").getContext("2d",{willReadFrequently:!0});return Object.fromEntries(Object.entries(t).map(([e,t])=>[e,(n.clearRect(0,0,1,1),n.fillStyle=t.startsWith("--")?r.getPropertyValue(t).trim():t,n.fillRect(0,0,1,1),[...n.getImageData(0,0,1,1).data].map(e=>e/255))]))}])};

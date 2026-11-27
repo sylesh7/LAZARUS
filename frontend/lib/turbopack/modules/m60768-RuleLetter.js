@@ -1,0 +1,2 @@
+// Original Turbopack module 60768
+export default e=>{"use strict";var t=e.i(43476),a=e.i(71645),l=e.i(19085),r=e.i(28625),n=e.i(67730),s=e.i(92183);e.s(["RuleLetter",0,function({letter:e,index:i}){let o=(0,a.useRef)(null),c=(0,s.f)(o);return(0,t.jsx)("div",{ref:o,children:(0,t.jsx)(n.LedStage,{children:(0,t.jsx)(r.f,{status:c?"on":"off",children:(0,t.jsx)(l.LedMatrix,{text:e,density:4,on:c,delay:.12*i})})})})}],60768)};

@@ -1,0 +1,2 @@
+// Original Turbopack module 17187
+export default e=>{e.v({bar:"O3xmxG_bar",chart:"O3xmxG_chart",end:"O3xmxG_end",figure:"O3xmxG_figure",gauge:"O3xmxG_gauge",gaugeDot:"O3xmxG_gaugeDot",gaugeFill:"O3xmxG_gaugeFill",gaugeTrack:"O3xmxG_gaugeTrack",graph:"O3xmxG_graph",pin:"O3xmxG_pin",pinnedLabel:"O3xmxG_pinnedLabel",ringTip:"O3xmxG_ringTip",shadeFoot:"O3xmxG_shadeFoot",shadeTop:"O3xmxG_shadeTop",stroke:"O3xmxG_stroke",ticks:"O3xmxG_ticks",tip:"O3xmxG_tip",tipNote:"O3xmxG_tipNote"})};
