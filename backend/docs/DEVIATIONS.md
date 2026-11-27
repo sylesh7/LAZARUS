@@ -11,8 +11,8 @@ Two things live here:
 
 | | |
 |---|---|
-| **Last green gate** | **`pnpm gate 6` GREEN** ✅ — all 11 checks of P0–P6 pass. **PART 0 COMPLETE.** |
-| **Next phase** | **Phase 7** — Hardhat project, PQC interface, precompile mocks (`LAZARUS-Backend.md` line 2281). Start of PART A (the Solidity half). |
+| **Last green gate** | **`pnpm gate 7` GREEN** ✅ — all 12 checks of P0–P7 pass. |
+| **Next phase** | **Phase 8** — `LazarusControl.sol` itself (`LAZARUS-Backend.md` line 2468). It must reproduce P5's four golden digests exactly. |
 | **Blocked on** | **nothing.** All 10 roles funded (13,390 QOR, 28 Nov). |
 | **Workspace root** | `lazarus/backend/` (run every `pnpm` command from there) |
 | **Node / pnpm** | v22.23.5 (`.nvmrc`) / 9.15.9 — new shell: `nvm use 22` |
@@ -35,7 +35,7 @@ Gates are **cumulative**: `pnpm gate 12` re-runs every check of P0…P12. Never 
 | | 5 · Wire codec, digests and golden vectors | 1688 | ✅ |
 | | 6 · Post-quantum helpers (ML-DSA-87, Shamir, QoreSeal, KEM) | 1955 | ✅ |
 | **PART A — Contract** (5) | | | |
-| | 7 · Hardhat project, PQC interface, precompile mocks | 2281 | ⬜ |
+| | 7 · Hardhat project, PQC interface, precompile mocks | 2281 | ✅ |
 | | 8 · `LazarusControl`: registration, owner key, bonds | 2468 | ⬜ |
 | | 9 · Takeover fencing tests | 2927 | ⬜ |
 | | 10 · Equivocation and retire tests, ABI sync | 3014 | ⬜ |
@@ -84,6 +84,7 @@ Gates are **cumulative**: `pnpm gate 12` re-runs every check of P0…P12. Never 
 
 | **D5** | Phase 2.3: `rollups.find((r) => r.executionVm === "qledger-v1" && r.status === "active")` | **Doc bug, broken two ways.** (a) `RollupView` has no `executionVm` field, so this is a TS error under `strict`; (b) the RDK's `mapRollupView` maps only `vm_type`, and on live Diana **`vm_type` is the string `"custom"` for all 18 rollups** — the field that actually carries `"qledger-v1"` is `execution_vm`, which the SDK never maps. So the check could not compile, and would have matched nothing if it had. Added `listRawRollups()` / `listQledgerRollups()` / `rollupIdTaken()` to `rest.ts`, reading `GET /qorechain/rdk/v1/rollups` directly. | Verified against the live route: 14 active `qledger-v1` rollups found, and the rewritten check read real entries from one. `rollupIdTaken()` also gives Phase 12 the uniqueness check it needs. |
 
+| **D7** | `contracts/package.json` pins `hardhat@2.22.17` + `ethers@6.13.4` with `@nomicfoundation/hardhat-toolbox@5.0.0` | **Upstream drift since the doc was written.** The toolbox's sub-plugins (`hardhat-verify`, `hardhat-network-helpers`, `hardhat-ignition`) float inside toolbox 5.0.0's ranges and now require `hardhat ^2.26.0` / `ethers ^6.14.0`, so the doc's exact pins install with unmet peers. It still *compiled*, but `hardhat-network-helpers` is used by the P8–P10 tests, so a latent runtime break was not worth leaving. Bumped to **`hardhat@2.30.0`** (the `hh2` dist-tag — Hardhat 3 exists and is `latest`, so do **not** take `latest`) and **`ethers@6.15.0`**. Peer warnings now zero. | Same Hardhat 2 major, same solc 0.8.24 + viaIR settings; a clean rebuild compiles identically (3 files, 14 typings). |
 | **D6** | Every `LZ_*` / `QORE_*` setting comes from the **shell** (`export LZ_PEER_TOKEN=$(openssl rand -hex 16)`, systemd `Environment=`) | **Nothing in the repo ever read `.env`**, so a value put there was silently ignored and the built-in default applied — a trap that would have cost hours at P18/P21/P30. Added a 15-line `loadDotEnv()` at the top of `env.ts` (runs before `NET`/`ROLLUP_ID` are evaluated) reading `backend/.env`. **A real environment variable still wins**, so Phase 33's systemd units and `LZ_X=1 pnpm …` override the file as the doc intends. No `dotenv` dependency added. Also added `pnpm env:check`. | `.env` is gitignored and mode 600. An empty value is skipped, so a blank line means "use the default" rather than "set it to empty string". |
 
 ### Facts re-verified against reality
@@ -293,6 +294,21 @@ ICD §6 implemented byte for byte and **frozen**. Offline, no spend. 6 tests.
 
 **PART 0 COMPLETE.** All 10 roles funded, PQC-registered with possession proven, hosts + OWNER hold on-chain ML-KEM keys, the wire codec is frozen with golden vectors, and REST is rate-limit- and griefing-safe.
 
-### ⬜ Phase 7 — Hardhat project, PQC interface, precompile mocks
+### ✅ Phase 7 — Hardhat project, PQC interface, precompile mocks · 28 Nov 2026 · `pnpm gate 7` GREEN
 
-Not started. Start of **PART A**. Will create `contracts/` as a **CommonJS** package (Hardhat 2 requirement — the only non-ESM corner of the repo), `IQorePQC.sol`, and mocks installed with `hardhat_setCode` for local tests only.
+Start of **PART A**. `Compiled 3 Solidity files successfully (evm target: paris)`, 14 typings generated.
+
+| File | What it is |
+|---|---|
+| `contracts/package.json` | `@lazarus/contracts`, **deliberately NOT `"type": "module"`** — Hardhat 2 loads its TS config through ts-node in CommonJS. This is the only non-ESM corner of the repo; everything that talks to the chain stays on the ESM side with viem (P11). Versions per **D7**. |
+| `contracts/hardhat.config.ts` | solc **0.8.24**, optimizer 200 runs, and **`viaIR: true`** — required, not cosmetic: ML-DSA-sized calldata (2,592-byte keys, 4,627-byte sigs) plus many locals overflows the stack without it. |
+| `contracts/contracts/interfaces/IQorePQC.sol` | the live precompile interface: `pqcVerify(pubkey, signature, message) → bool` at `0x…0A01` and `pqcKeyStatus(address) → (registered, algorithmId, pubkey, possessionProven)` at `0x…0A02` (F28, F29) |
+| `contracts/contracts/mocks/MockPqcVerify.sol` | **TESTS ONLY.** A local EVM cannot verify ML-DSA, so it allow-lists exact `(pubkey, signature, message)` triples by `keccak256(abi.encode(...))`. Installed at the precompile address with `hardhat_setCode`. |
+| `contracts/contracts/mocks/MockPqcKeyStatus.sol` | **TESTS ONLY.** Same 4-value return shape as the live `0x0A02`, with `setKey(account, pubkey, proven)` so a test can simulate an unproven key. |
+| `gates/checks/p07.ts` | `p07-compile` (read) — shells out to `pnpm --filter @lazarus/contracts compile` |
+
+**Honesty note for `LIMITS.md`:** the mocks mean the local suite proves *logic*, not cryptography. Real ML-DSA-87 verification is only exercised against Diana's precompile in **Phase 11**, and that is the claim the submission can make.
+
+### ⬜ Phase 8 — `LazarusControl`: registration, owner key, bonds
+
+Not started. Writes the whole contract in one file (P9 and P10 behaviour included), plus `contracts/test/helpers.ts` and the registration/bond tests. **Must reproduce P5's four golden digests in Solidity** — a single field-order mismatch makes heartbeats verify locally and revert on chain.
