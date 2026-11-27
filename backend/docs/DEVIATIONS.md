@@ -11,8 +11,8 @@ Two things live here:
 
 | | |
 |---|---|
-| **Last green gate** | **`pnpm gate 13` GREEN** ✅ — all 21 checks of P0–P13 pass. |
-| **Next phase** | **Phase 14** — deposits, L2 transfers, Mirror vs the live chain (`LAZARUS-Backend.md` line 3781). Costs a 2 QOR deposit that stays in the rollup. |
+| **Last green gate** | **`pnpm gate 14` GREEN** ✅ — all 22 checks of P0–P14 pass. |
+| **Next phase** | **Phase 15** — operator batcher, anchored ML-DSA-87 batches (`LAZARUS-Backend.md` line 3845). First long-running service. |
 | **LazarusControl** | **`0x9dcb792febab3b8b03920c307db106fdf8bf9a94`** on Diana, block 10869743 |
 | **Rollup** | **`lazarus-1`** — active, qledger-v1, based, optimistic, 3600 s window, escrow 9,900 QOR |
 | **Money left** | OPERATOR 349 · WATCHER 1,020 (challenge bond) · ATTACKER 1,010 (demo bond) · hosts 40 each · funder reserve **609** |
@@ -46,7 +46,7 @@ Gates are **cumulative**: `pnpm gate 12` re-runs every check of P0…P12. Never 
 | **PART B — Rollup** (6) | | | |
 | | 12 · Create `lazarus-1`, bond the submitter | 3343 | ✅ |
 | | 13 · Inbox feed and Mirror (replay to head) | 3489 | ✅ |
-| | 14 · Deposits, L2 transfers, Mirror vs live chain | 3781 | ⬜ |
+| | 14 · Deposits, L2 transfers, Mirror vs live chain | 3781 | ✅ |
 | | 15 · Operator batcher (anchored ML-DSA-87 batches) | 3845 | ⬜ |
 | | 16 · Settlement receipts | 4080 | ⬜ |
 | | 17 · Withdrawal executor (L2 → L1) | 4171 | ⬜ |
@@ -415,6 +415,12 @@ Synced artifact: **41 ABI entries, 8,894 bytes of bytecode** — committed, so a
 
 Cosmos charges the **full gas limit** × price, not gas used, so every post currently overpays ~2.75×. Phase 20 must re-measure with a **full-size heartbeat** (a 4,627-byte ML-DSA-87 signature makes a ~4.8 KiB post, far more gas than this 197-byte one) and set `LZ_GAS_POST` from that. Worth real money at the heartbeat rate.
 
-### ⬜ Phase 14 — Deposits, L2 transfers, Mirror vs the live chain
+### ✅ Phase 14 — Deposits and L2 transfers against the live chain · 28 Nov 2026 · `pnpm gate 14` GREEN
 
-Not started. Gate-only phase (`gates/checks/p14.ts`). Deposits 2 QOR L1→L2, transfers to PROVIDER's L2 account, and proves the Mirror shows both at the head **before any batch settles** — the point being that inbox order already fixes the outcome (F12).
+Gate-only phase. 2 QOR deposited L1→L2 to a test wallet, 0.5 QOR transferred to PROVIDER's L2 account, **both visible in the Mirror at the inbox head with no batch submitted yet** — which is the F12 point made concrete: inbox order already fixes the outcome, batches only settle it later.
+
+The deposit entry arrives with poster `"deposit:qor1…"` rather than a plain address, and the wallet's nonce is read from the Mirror before signing the transfer, so the sequence is taken from replayed state rather than assumed to be 0. `waitMirror` polls a fresh feed each attempt (up to 90 s) instead of reusing a stale one.
+
+### ⬜ Phase 15 — Operator batcher (anchored ML-DSA-87 batches)
+
+Not started. First long-running service (`services/operator`). Rebuilds the ledger from the chain's own batches, **re-executing and refusing to build on a wrong one**, plans with `planQledgerBatch`, signs the anchor with OPERATOR's ML-DSA-87 key (F21 — only anchored batches yield settlement receipts), submits. ~0.3 QOR per batch.
