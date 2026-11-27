@@ -18,7 +18,9 @@
     "funder:sweep": "tsx scripts/funder-sweep.ts",
     "pqc:register": "tsx scripts/register-pqc.ts",
     "abi:sync": "pnpm --filter @lazarus/contracts compile && tsx scripts/sync-abi.ts",
-    "deploy:control": "tsx scripts/deploy-control.ts"
+    "deploy:control": "tsx scripts/deploy-control.ts",
+    "rollup:create": "tsx scripts/create-rollup.ts",
+    "funder:send": "tsx scripts/funder-send.ts"
   },
   "dependencies": {
     "@cosmjs/stargate": "0.39.0",

@@ -145,3 +145,28 @@ export async function onChainPqcKey(address: string): Promise<{ registered: bool
   const st = await fetchPqcStatus({ rest: NET.rest, address, fetch: politeFetch as any });
   return { registered: st.registered, pubkey: pqcStatusPublicKey(st), proven: st.possessionProven === true };
 }
+
+/** Simulate native messages exactly as they would be signed (REST /cosmos/tx/v1beta1/simulate). */
+export async function simulateNative(acc: UnifiedAccount, messages: Msg[]): Promise<{ ok: true; gasUsed: number } | { ok: false; error: string }> {
+  const seq = await accountSeq(acc.cosmos);
+  if (!seq) return { ok: false, error: "account does not exist on chain" };
+  const rdk = messages.some((m) => m.typeUrl.startsWith("/qorechain.rdk."));
+  const signer = new EthNativeSigner(acc, { rest: NET.rest, fetch: politeFetch as any, signMode: "hybrid", ...(rdk ? { registry: createRdkRegistry() as any } : {}) });
+  const signBytesVersion = await signer.resolveSignBytesVersion(NET.chainId);
+  const signed = signer.sign({
+    chainId: NET.chainId,
+    accountNumber: seq.accountNumber,
+    sequence: seq.sequence,
+    messages: messages as any,
+    fee: { amount: [{ denom: "uqor", amount: "500000" }], gas: "3000000" },
+    signBytesVersion,
+  });
+  const r = await politeFetch(`${NET.rest}/cosmos/tx/v1beta1/simulate`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ tx_bytes: Buffer.from(signed.txRawBytes).toString("base64") }),
+  });
+  const j = (await r.json().catch(() => ({}))) as { gas_info?: { gas_used: string }; message?: string };
+  if (!r.ok || !j.gas_info) return { ok: false, error: j.message ?? `HTTP ${r.status}` };
+  return { ok: true, gasUsed: Number(j.gas_info.gas_used) };
+}

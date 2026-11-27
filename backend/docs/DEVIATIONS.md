@@ -11,9 +11,11 @@ Two things live here:
 
 | | |
 |---|---|
-| **Last green gate** | **`pnpm gate 11` GREEN** ✅ — all 18 checks of P0–P11 pass. **PART A COMPLETE.** |
-| **Next phase** | **Phase 12** — create the rollup `lazarus-1` and bond the submitter (`LAZARUS-Backend.md` line 3343). ⚠️ **Stakes 10,000 QOR.** Dry run first. |
+| **Last green gate** | **`pnpm gate 12` GREEN** ✅ — all 19 checks of P0–P12 pass. |
+| **Next phase** | **Phase 13** — inbox feed + Mirror replay (`LAZARUS-Backend.md` line 3489). Offline unit tests + free reads. |
 | **LazarusControl** | **`0x9dcb792febab3b8b03920c307db106fdf8bf9a94`** on Diana, block 10869743 |
+| **Rollup** | **`lazarus-1`** — active, qledger-v1, based, optimistic, 3600 s window, escrow 9,900 QOR |
+| **Money left** | OPERATOR 349 · WATCHER 1,020 (challenge bond) · ATTACKER 1,010 (demo bond) · hosts 40 each · funder reserve **609** |
 | **Blocked on** | **nothing.** All 10 roles funded (13,390 QOR, 28 Nov). |
 | **Workspace root** | `lazarus/backend/` (run every `pnpm` command from there) |
 | **Node / pnpm** | v22.23.5 (`.nvmrc`) / 9.15.9 — new shell: `nvm use 22` |
@@ -42,7 +44,7 @@ Gates are **cumulative**: `pnpm gate 12` re-runs every check of P0…P12. Never 
 | | 10 · Equivocation and retire tests, ABI sync | 3014 | ✅ |
 | | 11 · Deploy to Diana, real ML-DSA-87 on chain | 3138 | ✅ |
 | **PART B — Rollup** (6) | | | |
-| | 12 · Create `lazarus-1`, bond the submitter | 3343 | ⬜ |
+| | 12 · Create `lazarus-1`, bond the submitter | 3343 | ✅ |
 | | 13 · Inbox feed and Mirror (replay to head) | 3489 | ⬜ |
 | | 14 · Deposits, L2 transfers, Mirror vs live chain | 3781 | ⬜ |
 | | 15 · Operator batcher (anchored ML-DSA-87 batches) | 3845 | ⬜ |
@@ -83,7 +85,8 @@ Gates are **cumulative**: `pnpm gate 12` re-runs every check of P0…P12. Never 
 | D3 | pnpm 9.15.9 | pnpm **9.15.9** via corepack (machine default was 9.15.0) | Matches `packageManager` in root `package.json`. |
 | **D4** | Phase 1.6: "Add to `packages/core/package.json` nothing (deps already there)" | **Doc gap.** Root-level `gates/` and `scripts/` import `@qorechain/rdk` / `@qorechain/sdk` *directly*, but those were only deps of `packages/core` — pnpm's isolated layout made them unresolvable and `pnpm typecheck` failed with TS2307. Added `@qorechain/{rdk,sdk,evm,qoreseal}` + `viem` to the **root** `package.json` at the same pinned versions. | Identical version specs, so pnpm dedupes to one copy — no duplicate runtime state. Pre-empts the same failure in every later phase's gate check. |
 
-| **D5** | Phase 2.3: `rollups.find((r) => r.executionVm === "qledger-v1" && r.status === "active")` | **Doc bug, broken two ways.** (a) `RollupView` has no `executionVm` field, so this is a TS error under `strict`; (b) the RDK's `mapRollupView` maps only `vm_type`, and on live Diana **`vm_type` is the string `"custom"` for all 18 rollups** — the field that actually carries `"qledger-v1"` is `execution_vm`, which the SDK never maps. So the check could not compile, and would have matched nothing if it had. Added `listRawRollups()` / `listQledgerRollups()` / `rollupIdTaken()` to `rest.ts`, reading `GET /qorechain/rdk/v1/rollups` directly. | Verified against the live route: 14 active `qledger-v1` rollups found, and the rewritten check read real entries from one. `rollupIdTaken()` also gives Phase 12 the uniqueness check it needs. |
+| **D8** | §4.1 budgets OPERATOR **11,150 QOR** = 10,000 stake + 1,000 submitter bond + 150 ops. Appendix B assigns the 1,000 challenge bond to WATCHER only. | **Measured: creating an `nft`-profile rollup charges the creator the 1,000 QOR challenge bond UP FRONT.** The create tx spent `10,000 stake + 100 burn (inside the stake) + 1,000 challenge-bond escrow + 0.111 fee` = **11,000.11 QOR**, leaving OPERATOR with 249 and the submitter bond unaffordable. Read from the tx's own `transfer`/`burn` events, not inferred. **True OPERATOR requirement ≈ 12,150 QOR.** Fixed by topping up 1,100 QOR from the funder reserve (`pnpm funder:send OPERATOR 1100 --send`, tx `87941E79…DD55`), then bonding. | Put the corrected figure in `COSTS.md` for Phase 34. The 1,000 is escrowed, not burned — only the 100 (1%) is destroyed. WATCHER still needs its own 1,000 to *challenge*, so the two are genuinely separate. |
+| ~~**D5**~~ | ~~Phase 2.3 filters rollups on `RollupView.executionVm`~~ | **WITHDRAWN — this was my error, not the doc's.** I claimed `RollupView` had no `executionVm` field and that the RDK's `mapRollupView` never mapped it. Both claims were false: they came from two truncated `grep`/`sed` ranges that cut off before the fields appeared (`executionVm`, `sequencing`, `privacy`, `members`, `depositPool` are all declared *after* a long doc comment, and mapped at the end of `mapRollupView`). Verified live on 28 Nov: `getRollup("augury-oracle")` returns `executionVm: "qledger-v1"`, `sequencing: "based"`. **The doc's original code was correct.** | Only the *reason* was wrong; nothing shipped broken. `listRawRollups`/`listQledgerRollups` stay because `rollupIdTaken()` is genuinely needed by P12, and the rewritten `p02` check walking every active qledger rollup instead of one `.find()` is real hardening against another team's rollup going quiet. From P12 on, use `rest.getRollup()` and its typed `executionVm`/`sequencing` as the doc intends. **Lesson: never conclude a field is missing from a `grep` window — print the whole declaration.** |
 
 | **D7** | `contracts/package.json` pins `hardhat@2.22.17` + `ethers@6.13.4` with `@nomicfoundation/hardhat-toolbox@5.0.0` | **Upstream drift since the doc was written.** The toolbox's sub-plugins (`hardhat-verify`, `hardhat-network-helpers`, `hardhat-ignition`) float inside toolbox 5.0.0's ranges and now require `hardhat ^2.26.0` / `ethers ^6.14.0`, so the doc's exact pins install with unmet peers. It still *compiled*, but `hardhat-network-helpers` is used by the P8–P10 tests, so a latent runtime break was not worth leaving. Bumped to **`hardhat@2.30.0`** (the `hh2` dist-tag — Hardhat 3 exists and is `latest`, so do **not** take `latest`) and **`ethers@6.15.0`**. Peer warnings now zero. | Same Hardhat 2 major, same solc 0.8.24 + viaIR settings; a clean rebuild compiles identically (3 files, 14 typings). |
 | **D6** | Every `LZ_*` / `QORE_*` setting comes from the **shell** (`export LZ_PEER_TOKEN=$(openssl rand -hex 16)`, systemd `Environment=`) | **Nothing in the repo ever read `.env`**, so a value put there was silently ignored and the built-in default applied — a trap that would have cost hours at P18/P21/P30. Added a 15-line `loadDotEnv()` at the top of `env.ts` (runs before `NET`/`ROLLUP_ID` are evaluated) reading `backend/.env`. **A real environment variable still wins**, so Phase 33's systemd units and `LZ_X=1 pnpm …` override the file as the doc intends. No `dotenv` dependency added. Also added `pnpm env:check`. | `.env` is gitignored and mode 600. An empty value is skipped, so a blank line means "use the default" rather than "set it to empty string". |
@@ -366,6 +369,29 @@ Synced artifact: **41 ABI entries, 8,894 bytes of bytecode** — committed, so a
 
 **PART A COMPLETE.** The fencing authority is live and has verified real post-quantum signatures on chain.
 
-### ⬜ Phase 12 — Create `lazarus-1`, bond the submitter
+### ✅ Phase 12 — `lazarus-1` LIVE and bonded · 28 Nov 2026 · `pnpm gate 12` GREEN
 
-Not started. **The expensive one: 10,000 QOR stake (1% burned) + 1,000 QOR submitter bond.** OPERATOR holds 11,249 QOR, which covers it. The doc requires a **simulation dry run first**. `rollupIdTaken("lazarus-1")` was false on 28 Nov, but re-check — another team could take the name.
+| | |
+|---|---|
+| rollup id | **`lazarus-1`** (layer `lazarus-1`) |
+| create tx | `376F27BB274E0057798D73D1634488BA7A102CEF8DFAA22361534F8E665CFA2B` |
+| bond tx | `6537CC891E942131005175A7AE89247F4E708BF7B7D7052A927DC188F02032FE` |
+| config | `status=active` · `executionVm=qledger-v1` · `sequencing=based` · `settlementMode=optimistic` · `profile=nft` |
+| stake / escrow | 10,000 QOR staked → **escrow 9,900** (the 1% = 100 QOR burned, F6 ✓) |
+| challenge window | **3,600 s** (F10 ✓) · challenge bond 1,000 QOR (F8 ✓) |
+| submitter bond | 1,000 QOR by OPERATOR (F7 ✓) |
+
+**The dry run earned its keep.** `pnpm rollup:create` with no flag simulates and refuses to send; simulation returned `ok, gas 528545` before a single QOR moved. Had the message shape been wrong (doc warns about errors 45/48), we would have learned it for free instead of losing the stake.
+
+**Then it cost more than budgeted — see D8.** Creation took 11,000 QOR, not 10,000, because an `nft` rollup escrows the 1,000 challenge bond from the *creator* at creation. The bond step failed with `spendable balance 248835154uqor is smaller than 1000000000uqor`, which is exactly the right failure: the script simulates the bond before sending, so nothing was wasted. Topped up from the funder reserve and bonded.
+
+| File | What it is |
+|---|---|
+| `packages/core/src/native.ts` | +`simulateNative()` — signs the real tx and POSTs it to `/cosmos/tx/v1beta1/simulate`, so the simulation exercises the **actual signed bytes**, not an approximation. Every expensive action from here uses it first. |
+| `scripts/create-rollup.ts` | `pnpm rollup:create` (dry) / `--send`. Re-reads `minStakeForRollup` and `minSubmitterBond` from chain and **aborts if they rose**; refuses to continue if the rollup id is taken by someone else; idempotent (skips create if it exists, skips bond if already sufficient), so it is safe to re-run after a partial failure — which is exactly what happened. |
+| `scripts/funder-send.ts` | `pnpm funder:send <ROLE> <QOR> [--send]` — reusable top-up from the funder reserve, dry by default |
+| `gates/checks/p12.ts` | `p12-rollup-live`: active + qledger-v1 + based + creator is OPERATOR + bond ≥ chain minimum |
+
+### ⬜ Phase 13 — Inbox feed and Mirror (replay to the head)
+
+Not started. Will create `packages/core/src/{feed,mirror,wallet}.ts`, `packages/core/test/mirror.test.ts`, `gates/checks/p13.ts`. Offline Mirror test + free live reads.

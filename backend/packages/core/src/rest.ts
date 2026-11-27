@@ -102,11 +102,15 @@ export interface RawRollup {
 /**
  * Rollups straight from `GET /qorechain/rdk/v1/rollups`.
  *
- * DEVIATION (D5): the SDK's `RollupView` cannot be used to find a qledger
- * rollup. `mapRollupView` maps only `vm_type` — which is the string `"custom"`
- * for every rollup on Diana — and never maps `execution_vm`, the field that
- * actually carries `"qledger-v1"`. `RollupView.executionVm` is therefore both a
- * type error and `undefined` at runtime. Read the raw record instead.
+ * NOTE: `rest.getRollup()` / `rest.listRollups()` work fine for this —
+ * `RollupView` does carry `executionVm` and `sequencing` (verified live). These
+ * raw helpers exist for two narrower reasons:
+ *   - `rollupIdTaken()` needs to see rollups of ANY status, including ones the
+ *     typed view would still return but that we only care about by id (P12);
+ *   - reading the record exactly as the node serves it is useful when a field
+ *     the SDK does not model yet matters.
+ * Beware `vm_type`: it is the string "custom" for every rollup on Diana, so it
+ * is NOT the qledger discriminator. `execution_vm` is.
  */
 export async function listRawRollups(): Promise<RawRollup[]> {
   const { status, body } = await getJson<any>(`${NET.rest}/qorechain/rdk/v1/rollups`);
