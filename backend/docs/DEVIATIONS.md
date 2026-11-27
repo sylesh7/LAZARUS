@@ -11,8 +11,9 @@ Two things live here:
 
 | | |
 |---|---|
-| **Last green gate** | **`pnpm gate 14` GREEN** ✅ — all 22 checks of P0–P14 pass. |
-| **Next phase** | **Phase 15** — operator batcher, anchored ML-DSA-87 batches (`LAZARUS-Backend.md` line 3845). First long-running service. |
+| **Last green gate** | **`pnpm gate 15` GREEN** ✅ — all 23 checks of P0–P15 pass. |
+| **Next phase** | **Phase 16** — settlement receipts (`LAZARUS-Backend.md` line 4080). |
+| **Batch 0** | submitted, anchored at main-chain height 10871551, inbox 0..3. Challenge window **3600 s** — it finalizes ~1 h after submission, which P17 withdrawals need. |
 | **LazarusControl** | **`0x9dcb792febab3b8b03920c307db106fdf8bf9a94`** on Diana, block 10869743 |
 | **Rollup** | **`lazarus-1`** — active, qledger-v1, based, optimistic, 3600 s window, escrow 9,900 QOR |
 | **Money left** | OPERATOR 349 · WATCHER 1,020 (challenge bond) · ATTACKER 1,010 (demo bond) · hosts 40 each · funder reserve **609** |
@@ -47,7 +48,7 @@ Gates are **cumulative**: `pnpm gate 12` re-runs every check of P0…P12. Never 
 | | 12 · Create `lazarus-1`, bond the submitter | 3343 | ✅ |
 | | 13 · Inbox feed and Mirror (replay to head) | 3489 | ✅ |
 | | 14 · Deposits, L2 transfers, Mirror vs live chain | 3781 | ✅ |
-| | 15 · Operator batcher (anchored ML-DSA-87 batches) | 3845 | ⬜ |
+| | 15 · Operator batcher (anchored ML-DSA-87 batches) | 3845 | ✅ |
 | | 16 · Settlement receipts | 4080 | ⬜ |
 | | 17 · Withdrawal executor (L2 → L1) | 4171 | ⬜ |
 | **PART C — Hosts** (8) | | | |
@@ -421,6 +422,20 @@ Gate-only phase. 2 QOR deposited L1→L2 to a test wallet, 0.5 QOR transferred t
 
 The deposit entry arrives with poster `"deposit:qor1…"` rather than a plain address, and the wallet's nonce is read from the Mirror before signing the transfer, so the sequence is taken from replayed state rather than assumed to be 0. `waitMirror` polls a fresh feed each attempt (up to 90 s) instead of reusing a stale one.
 
-### ⬜ Phase 15 — Operator batcher (anchored ML-DSA-87 batches)
+### ✅ Phase 15 — Operator batcher, first anchored batch · 28 Nov 2026 · `pnpm gate 15` GREEN
 
-Not started. First long-running service (`services/operator`). Rebuilds the ledger from the chain's own batches, **re-executing and refusing to build on a wrong one**, plans with `planQledgerBatch`, signs the anchor with OPERATOR's ML-DSA-87 key (F21 — only anchored batches yield settlement receipts), submits. ~0.3 QOR per batch.
+**Batch 0 submitted and anchored.** tx `FF11B1952F20A9BF3076CCD89AE74C7218592C142E0D65F95665E88DE39E2562`, inbox `0..3`, 721,885 gas, anchored at main-chain height **10871551**, submitter bond shows `pending 1`.
+
+| File | What it is |
+|---|---|
+| `services/operator/src/rebuild.ts` | `Rebuilder` — re-executes **every non-rejected batch from the chain** in order and **refuses to build on one whose state root or withdrawals root disagrees with re-execution** (`refusing to build on it`). That is the operator policing itself: if someone else's bad batch lands, we stop rather than extend a wrong chain. Keeps an in-memory checkpoint after the longest *finalized prefix*, so a round only re-executes the pending tail instead of all history. Note the withdrawals-root comparison normalises through `isZeroHex`, because an empty root and an all-zero root both mean "none" (F33). |
+| `services/operator/src/batcher.ts` | `Batcher.tick()` — plans with `planQledgerBatch`, and **if we are the rollup creator, signs the anchor with OPERATOR's ML-DSA-87 key** over `anchorSignBytesForBatch`. F21: only anchored batches yield settlement receipts, so this signature is what makes P16 possible. Rate-limited by `LZ_BATCH_GAP_MS` (30 s default), and a `PAUSED` sentinel file stops batching without killing the service. "Nothing admissible yet" is matched by message and returns quietly rather than logging an error every round. |
+| `services/operator/src/withdrawals.ts` | deliberate stub; Phase 17 replaces it |
+| `services/operator/src/main.ts` | the round loop: rebuild → batch → withdrawals, each wrapped so **one failure cannot kill the service** |
+| `gates/checks/p15.ts` | `p15-batch-anchored` — finds an anchor whose `stateRoot` equals the latest batch's, proving the ML-DSA-87 anchor signature was accepted |
+
+**Operational note:** `timeout` does not exist on macOS by default — run the operator backgrounded and `pkill -f "tsx src/main.ts"`, or use `gtimeout` from coreutils.
+
+### ⬜ Phase 16 — Settlement receipts
+
+Not started. Builds a verifiable receipt for an anchored batch and checks it against live chain state (six checks). Same function later backs the API (P31) and the browser verifier.
