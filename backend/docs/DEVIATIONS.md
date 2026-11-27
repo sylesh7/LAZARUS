@@ -12,7 +12,8 @@ Two things live here:
 | | |
 |---|---|
 | **Last green gate** | **`pnpm gate 16` GREEN** ✅ — all 24 checks of P0–P16 pass. |
-| **Next phase** | **Phase 17** — withdrawal executor (`LAZARUS-Backend.md` line 4171). ⏳ **Code written; its gate needs batch 0 FINALIZED** (submitted 21:23:57Z + 3600 s window ⇒ ~22:24Z on 28 Nov). |
+| **Next phase** | **Phase 18** — host daemon skeleton (`LAZARUS-Backend.md` line 4320). |
+| ⏳ **Pending** | `p17-withdraw-paid` — the withdrawal is in **batch 1** (submitted 21:30:08Z, inbox 3..4, withdrawalsRoot `0a761feb…`). It finalizes ~**22:30Z**; then run `pnpm operator` once and `pnpm gate 17`. The doc permits starting P18 meanwhile but requires gate 17 GREEN **before P22**. |
 | **Batch 0** | submitted, anchored at main-chain height 10871551, inbox 0..3. Challenge window **3600 s** — it finalizes ~1 h after submission, which P17 withdrawals need. |
 | **LazarusControl** | **`0x9dcb792febab3b8b03920c307db106fdf8bf9a94`** on Diana, block 10869743 |
 | **Rollup** | **`lazarus-1`** — active, qledger-v1, based, optimistic, 3600 s window, escrow 9,900 QOR |
@@ -50,7 +51,7 @@ Gates are **cumulative**: `pnpm gate 12` re-runs every check of P0…P12. Never 
 | | 14 · Deposits, L2 transfers, Mirror vs live chain | 3781 | ✅ |
 | | 15 · Operator batcher (anchored ML-DSA-87 batches) | 3845 | ✅ |
 | | 16 · Settlement receipts | 4080 | ✅ |
-| | 17 · Withdrawal executor (L2 → L1) | 4171 | ⬜ |
+| | 17 · Withdrawal executor (L2 → L1) | 4171 | 🔨 |
 | **PART C — Hosts** (8) | | | |
 | | 18 · Host daemon skeleton | 4320 | ⬜ |
 | | 19 · The lease engine (pure, table-tested) | 4656 | ⬜ |
@@ -448,6 +449,22 @@ A receipt for batch 0 verifies against live chain state, **and a receipt with on
 
 Batch 0 state root `03a95376ae61b8e45870f03f856a04a79a5a923462a64fe480d0340f131fbc75`, txCount 3, proofType `fraud`, `submittedAt` 10871551, `finalizedAt` 0 (still inside the window).
 
-### ⏳ Phase 17 — Withdrawal executor (L2 → L1)
+### 🔨 Phase 17 — Withdrawal executor · 28 Nov 2026 · code done, `p17-withdraw-paid` awaits finality
 
-**Code written, gate pending.** Withdrawals are paid only from **finalized** batches (F22), and batch 0 finalizes 3,600 s after submission (~22:24Z, 28 Nov). This is the one place where the build has to wait on the chain rather than on code — the doc's own day plan flags it ("withdrawal needs the 1 h window"). Phase 18 proceeds meanwhile; gate 17 runs when the window closes, and being cumulative, any later gate re-checks it.
+`p17-withdraw-post` ✅ PASSED — PROVIDER signed an L2 withdrawal of 0.3 QOR to its own L1 address and it is in **batch 1** (inbox 3..4, `withdrawalsRoot 0a761feb…`). `p17-withdraw-paid` is RED **by design** until batch 1 finalizes (3,600 s window, ~22:30Z) and one operator round pays it. The doc explicitly allows starting P18 while waiting, and requires gate 17 GREEN before P22.
+
+| File | What it is |
+|---|---|
+| `services/operator/src/withdrawals.ts` | replaces the stub. For each finalized batch, builds `qledgerWithdrawalProof(chainId, rollupId, ws, k)` where **`k` is the ARRAY POSITION** while the message carries the withdrawal's **GLOBAL `index`** — two different numbers that are easy to confuse (F22), and getting them backwards produces an invalid proof rather than an obvious error. Keeps a `paid-<rollup>.json` ledger so a restart never double-pays, and treats an "already executed" chain error as success. |
+| `gates/checks/p17.ts` | `p17-withdraw-post` (paid) records the pre-withdrawal L1 balance and request time; `p17-withdraw-paid` (read) re-checks the balance rose, and reports elapsed minutes so a RED result is self-explaining rather than mysterious |
+
+#### ⚠️ Operational bug I caused, and the fix
+
+`pkill -f "tsx src/main.ts"` **did not match** the operator (pnpm spawns a `tsx/dist/cli.mjs` child), so my first operator kept running. A second one started 4 s before the first submitted batch 1, and failed with:
+
+> `qledger: the ledger you passed has root 03a95376…, but the rollup's latest state root is 662e9e4a…`
+
+**Two operators on one rollup race**: both plan batch N from the same ledger, one wins, the other wastes gas and logs a confusing error. Nothing was corrupted — the loop caught it and continued, as designed — but it is a real footgun for P23+ when several services run at once. Fixed in `main.ts`:
+
+- **single-instance PID lock** at `~/.lazarus/state/operator/operator.pid`, checked with `process.kill(pid, 0)` so a stale file from a crash does not block startup; released on `exit`/`SIGINT`/`SIGTERM`. A second instance now logs `refusing-to-start` and exits. **Verified both ways:** the second instance refused, and the pid file was cleaned on normal exit.
+- **`LZ_OPERATOR_ROUNDS`** (0 = forever) so a scripted or gated run is bounded and exits by itself instead of being orphaned. macOS has no `timeout`.
