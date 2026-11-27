@@ -21,7 +21,8 @@
     "deploy:control": "tsx scripts/deploy-control.ts",
     "rollup:create": "tsx scripts/create-rollup.ts",
     "funder:send": "tsx scripts/funder-send.ts",
-    "operator": "pnpm --filter @lazarus/operator start"
+    "operator": "pnpm --filter @lazarus/operator start",
+    "receipt": "tsx scripts/receipt.ts"
   },
   "dependencies": {
     "@cosmjs/stargate": "0.39.0",

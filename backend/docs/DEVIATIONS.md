@@ -11,8 +11,8 @@ Two things live here:
 
 | | |
 |---|---|
-| **Last green gate** | **`pnpm gate 15` GREEN** ✅ — all 23 checks of P0–P15 pass. |
-| **Next phase** | **Phase 16** — settlement receipts (`LAZARUS-Backend.md` line 4080). |
+| **Last green gate** | **`pnpm gate 16` GREEN** ✅ — all 24 checks of P0–P16 pass. |
+| **Next phase** | **Phase 17** — withdrawal executor (`LAZARUS-Backend.md` line 4171). ⏳ **Code written; its gate needs batch 0 FINALIZED** (submitted 21:23:57Z + 3600 s window ⇒ ~22:24Z on 28 Nov). |
 | **Batch 0** | submitted, anchored at main-chain height 10871551, inbox 0..3. Challenge window **3600 s** — it finalizes ~1 h after submission, which P17 withdrawals need. |
 | **LazarusControl** | **`0x9dcb792febab3b8b03920c307db106fdf8bf9a94`** on Diana, block 10869743 |
 | **Rollup** | **`lazarus-1`** — active, qledger-v1, based, optimistic, 3600 s window, escrow 9,900 QOR |
@@ -49,7 +49,7 @@ Gates are **cumulative**: `pnpm gate 12` re-runs every check of P0…P12. Never 
 | | 13 · Inbox feed and Mirror (replay to head) | 3489 | ✅ |
 | | 14 · Deposits, L2 transfers, Mirror vs live chain | 3781 | ✅ |
 | | 15 · Operator batcher (anchored ML-DSA-87 batches) | 3845 | ✅ |
-| | 16 · Settlement receipts | 4080 | ⬜ |
+| | 16 · Settlement receipts | 4080 | ✅ |
 | | 17 · Withdrawal executor (L2 → L1) | 4171 | ⬜ |
 | **PART C — Hosts** (8) | | | |
 | | 18 · Host daemon skeleton | 4320 | ⬜ |
@@ -436,6 +436,18 @@ The deposit entry arrives with poster `"deposit:qor1…"` rather than a plain ad
 
 **Operational note:** `timeout` does not exist on macOS by default — run the operator backgrounded and `pkill -f "tsx src/main.ts"`, or use `gtimeout` from coreutils.
 
-### ⬜ Phase 16 — Settlement receipts
+### ✅ Phase 16 — Settlement receipts · 28 Nov 2026 · `pnpm gate 16` GREEN
 
-Not started. Builds a verifiable receipt for an anchored batch and checks it against live chain state (six checks). Same function later backs the API (P31) and the browser verifier.
+A receipt for batch 0 verifies against live chain state, **and a receipt with one flipped character in its state root is rejected** — the check asserts the negative case too, so "valid" means something.
+
+| File | What it is |
+|---|---|
+| `packages/core/src/receipts.ts` | `rdkClient()` — a single `RdkClient` for the process, built on `politeFetch` and with `robust()` applied to its inner `rest`, so the receipt path inherits the same rate-limit and wrapped-post protections as everything else. `receiptFor(i)` caches to `~/.lazarus/state/receipts/` (a receipt for a finalized batch is immutable, so caching is safe and makes the API fast). `verifyReceipt` re-checks against the chain. |
+| `scripts/receipt.ts` | `pnpm receipt <batchIndex>` — prints the receipt JSON and its verification, exits non-zero if invalid |
+| `gates/checks/p16.ts` | `p16-receipt` |
+
+Batch 0 state root `03a95376ae61b8e45870f03f856a04a79a5a923462a64fe480d0340f131fbc75`, txCount 3, proofType `fraud`, `submittedAt` 10871551, `finalizedAt` 0 (still inside the window).
+
+### ⏳ Phase 17 — Withdrawal executor (L2 → L1)
+
+**Code written, gate pending.** Withdrawals are paid only from **finalized** batches (F22), and batch 0 finalizes 3,600 s after submission (~22:24Z, 28 Nov). This is the one place where the build has to wait on the chain rather than on code — the doc's own day plan flags it ("withdrawal needs the 1 h window"). Phase 18 proceeds meanwhile; gate 17 runs when the window closes, and being cumulative, any later gate re-checks it.
