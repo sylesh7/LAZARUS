@@ -11,8 +11,8 @@ Two things live here:
 
 | | |
 |---|---|
-| **Last green gate** | **`pnpm gate 4` GREEN** ✅ — all 8 checks of P0–P4 pass. |
-| **Next phase** | **Phase 5** — wire codec, digests, golden vectors (`LAZARUS-Backend.md` line 1688). Offline/unit only, no spend. |
+| **Last green gate** | **`pnpm gate 5` GREEN** ✅ — all 9 checks of P0–P5 pass. |
+| **Next phase** | **Phase 6** — post-quantum helpers: ML-DSA-87, Shamir, QoreSeal, KEM registration (`LAZARUS-Backend.md` line 1955). |
 | **Blocked on** | **nothing.** All 10 roles funded (13,390 QOR, 28 Nov). |
 | **Workspace root** | `lazarus/backend/` (run every `pnpm` command from there) |
 | **Node / pnpm** | v22.23.5 (`.nvmrc`) / 9.15.9 — new shell: `nvm use 22` |
@@ -32,7 +32,7 @@ Gates are **cumulative**: `pnpm gate 12` re-runs every check of P0…P12. Never 
 | | 2 · Robust REST (rate limits, wrapped posts, incremental search) | 1035 | ✅ |
 | | 3 · Native-lane sender and PQC key registration | 1252 | ✅ |
 | | 4 · EVM helpers and authorisation windows | 1473 | ✅ |
-| | 5 · Wire codec, digests and golden vectors | 1688 | ⬜ |
+| | 5 · Wire codec, digests and golden vectors | 1688 | ✅ |
 | | 6 · Post-quantum helpers (ML-DSA-87, Shamir, QoreSeal, KEM) | 1955 | ⬜ |
 | **PART A — Contract** (5) | | | |
 | | 7 · Hardhat project, PQC interface, precompile mocks | 2281 | ⬜ |
@@ -257,7 +257,27 @@ F23 proven live: the EVM lane admits a tx only with a registered ML-DSA-87 key *
 
 **Traps for later phases:** a **scoped** window (non-empty `allowedTargets`) refuses contract *creation* — Phase 11's deploy must pass `targets: []`. The SDK caps windows at `MAX_EVM_WINDOW_BLOCKS` 17,280, `MAX_EVM_WINDOW_TXS` 1,000, `MAX_EVM_WINDOW_TARGETS` 16. Same `politeFetch` hardening as P3 applied to `fetchEvmWindow`.
 
-### ⬜ Phase 5 — Wire codec, digests and golden vectors
+### ✅ Phase 5 — Wire codec, digests and golden vectors · 28 Nov 2026 · `pnpm gate 5` GREEN
 
-Not started. Will create: `packages/core/src/codec.ts`, `packages/core/test/codec.test.ts`, `gates/checks/p05.ts`.
-Implements ICD §6 byte-for-byte and freezes it with golden vectors. **Offline — no spend.** Phase 8 then proves the Solidity digests equal these.
+ICD §6 implemented byte for byte and **frozen**. Offline, no spend. 6 tests.
+
+| File | What it is |
+|---|---|
+| `packages/core/src/codec.ts` | `encodePost(kind, body)` / `decodePost(bytes)` for all 12 kinds. Envelope is `MAGIC "LZR1"` + 1 kind byte + viem `encodeAbiParameters` of that kind's `LAYOUT`. **`encodePost` throws `PostTooLarge` before broadcast** if the post exceeds 6,144 bytes (F11) — a post that is too big would cost a fee and fail. **`decodePost` never throws**: wrong magic, unknown kind or malformed body all return `undefined`, because the inbox is open and accepts anything (F12), so the reader must survive arbitrary bytes. Then the six digests `dReg`/`dHb`/`dAp`/`dRc`/`dOa`/`dRet`, `agentIdFor`, `postId`, and the owner-action param encoders. |
+| `packages/core/test/codec.test.ts` | Round-trips a HEARTBEAT **with a full 4,627-byte ML-DSA-87 signature** and asserts it still fits in 6 KiB — the tightest real constraint in the protocol. Same for APPROVAL and OWNER_ACTION. Asserts oversized MEMKEY throws, and that garbage decodes to `undefined`. Then 4 **inline-snapshot golden digests**. |
+| `gates/checks/p05.ts` | `p05-codec` (unit) |
+
+**The golden digests, now frozen** (committed; any change to a digest fails the test from here on):
+
+| | |
+|---|---|
+| `TYPEHASH.HB` | `0x70b17bd7d531f4df6e405052513a8d4ebb5d33a97e06b0cdc0c38e870d4be048` |
+| `D_HB` | `0x143ba579d6f1f72623f734880a11bdc0887e6c5e39f40c946fadfc80fbe4000c` |
+| `D_AP` | `0xb72ed6d2df5666febea5642b950dc0e2c27c2d04a879a67626ae39390b1fb74c` |
+| `D_REG` | `0x357efb6372073486eda2c952e80ab331076507b8ea68e76010b7ee173402ed16` |
+
+**Phase 8 must reproduce these four in Solidity.** If `LazarusControl`'s `abi.encode` disagrees by one field order, heartbeats verify locally and revert on chain — these snapshots are what makes that a test failure instead of a mystery.
+
+### ⬜ Phase 6 — Post-quantum helpers (ML-DSA-87, Shamir, QoreSeal, KEM)
+
+Not started. Will create: `packages/core/src/{pq,shards,seal,kem}.ts`, `packages/core/test/pq.test.ts`, `gates/checks/p06.ts`.
