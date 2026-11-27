@@ -11,8 +11,8 @@ Two things live here:
 
 | | |
 |---|---|
-| **Last green gate** | **`pnpm gate 3` GREEN** ✅ — all 7 checks of P0–P3 pass. |
-| **Next phase** | **Phase 4** — EVM helpers and authorisation windows (`LAZARUS-Backend.md` line 1473). |
+| **Last green gate** | **`pnpm gate 4` GREEN** ✅ — all 8 checks of P0–P4 pass. |
+| **Next phase** | **Phase 5** — wire codec, digests, golden vectors (`LAZARUS-Backend.md` line 1688). Offline/unit only, no spend. |
 | **Blocked on** | **nothing.** All 10 roles funded (13,390 QOR, 28 Nov). |
 | **Workspace root** | `lazarus/backend/` (run every `pnpm` command from there) |
 | **Node / pnpm** | v22.23.5 (`.nvmrc`) / 9.15.9 — new shell: `nvm use 22` |
@@ -31,7 +31,7 @@ Gates are **cumulative**: `pnpm gate 12` re-runs every check of P0…P12. Never 
 | | 1 · Keys, roles, logging, polite fetch, funding | 674 | ✅ |
 | | 2 · Robust REST (rate limits, wrapped posts, incremental search) | 1035 | ✅ |
 | | 3 · Native-lane sender and PQC key registration | 1252 | ✅ |
-| | 4 · EVM helpers and authorisation windows | 1473 | ⬜ |
+| | 4 · EVM helpers and authorisation windows | 1473 | ✅ |
 | | 5 · Wire codec, digests and golden vectors | 1688 | ⬜ |
 | | 6 · Post-quantum helpers (ML-DSA-87, Shamir, QoreSeal, KEM) | 1955 | ⬜ |
 | **PART A — Contract** (5) | | | |
@@ -244,7 +244,20 @@ Rules: set `LZ_HB_MS=25000` in `.env` for all normal work and switch to `8000` o
 
 **Hardening over the doc (not a deviation):** the doc's `fetchPqcStatus` calls use global `fetch`, bypassing the rate limiter. With 10 roles × 2 calls that is 20 unthrottled requests against a ~8 req/s endpoint (F34). Now passes `politeFetch`, as does `EthNativeSigner`'s `signBytesVersion: "auto"` lookup.
 
-### ⬜ Phase 4 — EVM helpers and authorisation windows
+### ✅ Phase 4 — EVM helpers and authorisation windows · 28 Nov 2026 · `pnpm gate 4` GREEN
 
-Not started. Will create: `packages/core/src/evm.ts`, `gates/checks/p04.ts`.
-Needs an open EVM authorisation window per sender (F23) — a registered ML-DSA-87 key is the precondition, and P3 just satisfied it.
+F23 proven live: the EVM lane admits a tx only with a registered ML-DSA-87 key **and** an open authorisation window. OPERATOR opened one, read it live (`49 blocks, 1 tx, 1,000,000 uqor`), closed it, and the status endpoint confirmed it dead.
+
+| File | What it is |
+|---|---|
+| `packages/core/src/evm.ts` | `diana` chain def + `publicClient` + `walletFor(acc)` (viem, keyed by `acc.privateKey`). `windowStatus` / `openWindow` / `closeWindow` wrap `MsgOpenEVMWindow` / `MsgCloseEVMWindow`. `ensureWindow(acc, need)` is the important one: it computes worst-case cost as `weiToUqorCeil(gas × gasPrice) × txs + value`, reuses a live window only when **scope matches exactly** and it still has txs, value and >20 blocks left, else opens a fresh one at 1.5× cost. `evmWrite()` estimates gas (+25%), ensures a window scoped to that one target, sends, waits, asserts success, writes evidence. `withAccountLock()` is a **cross-process** lockfile under `~/.lazarus/locks/<evm>.lock` with a 15-min stale break — a window belongs to the account, not the process, so two services sharing a role would otherwise corrupt each other's window budget. |
+| `gates/checks/p04.ts` | `p04-window-roundtrip` (paid): open → assert live → close → assert not live |
+
+**Why legacy gas pricing, not EIP-1559** (the doc's reasoning, worth keeping in mind): a window's `maxValue` must cover `gasLimit × maxFeePerGas` for every admitted tx. EIP-1559 lets the library pick `maxFeePerGas` (often 2× base + tip), which can silently exhaust a tight window and fail with **code 27**. `evmWrite` sends `type: "legacy"` with an explicit `gasPrice`, so worst case is exactly `gas × gasPrice`. Legacy txs still carry the chain id, so they are not "unprotected".
+
+**Traps for later phases:** a **scoped** window (non-empty `allowedTargets`) refuses contract *creation* — Phase 11's deploy must pass `targets: []`. The SDK caps windows at `MAX_EVM_WINDOW_BLOCKS` 17,280, `MAX_EVM_WINDOW_TXS` 1,000, `MAX_EVM_WINDOW_TARGETS` 16. Same `politeFetch` hardening as P3 applied to `fetchEvmWindow`.
+
+### ⬜ Phase 5 — Wire codec, digests and golden vectors
+
+Not started. Will create: `packages/core/src/codec.ts`, `packages/core/test/codec.test.ts`, `gates/checks/p05.ts`.
+Implements ICD §6 byte-for-byte and freezes it with golden vectors. **Offline — no spend.** Phase 8 then proves the Solidity digests equal these.
