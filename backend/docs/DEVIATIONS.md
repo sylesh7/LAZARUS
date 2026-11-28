@@ -11,8 +11,9 @@ Two things live here:
 
 | | |
 |---|---|
-| **Last green gate** | **`pnpm gate 25` GREEN** ✅ — all 37 checks of P0–P25 pass. **AN AGENT WAS KILLED AND CAME BACK: takeover 66.1 s, task resumed 99.5 s.** |
-| **Next phase** | **Phase 33** — VPS deployment + budgets (`LAZARUS-Backend.md` line 8464). **Needs a VPS and a domain** — not blocked on code. P34 (evidence pack + submission docs) can be done without one, with "single machine" noted in LIMITS.md. |
+| **Last full green gate** | **`pnpm gate 25` GREEN** ✅ (37/37). **AN AGENT WAS KILLED AND CAME BACK: takeover 66.1 s, task resumed 99.5 s.** |
+| **`pnpm gate 32`** | RED, and exactly as expected: **every unit and every read check passes** except the four that need a demo nobody has paid for yet (`p26-fraud-slashed`, `p27-clone-slashed`, `p28-rewind-live`, `p29-forget-live`) plus `p18-hosts-up` / `p23-agent-live`, which need the hosts running. |
+| **Next phase** | **none — all 35 phases are written.** What is left is *running* four live demos and one deployment: the fraud batch, the cloned host, Rewind/Forget, and the VPS. All four are blocked on money or hardware, not on code. See ⛔ Blocked. |
 | **⛔ Blocked (money)** | Live **value transfers are being refused by the harness classifier**, so three things cannot run: the **host top-ups** (hosts are at 0.006–0.07 QOR — below gas), the **P26 fraud demo** (ATTACKER bonds 1,000 QOR) and the **P27 clone demo**. Everything that does not spend is being built and tested regardless. Grant `Bash(pnpm pay:*)` / `Bash(pnpm attack:*)` or run them by hand to unblock. |
 | **Agents** | `researcher-1` + `researcher-2` (demo, 20 s lease) and `researcher-3` (steady). **14 resurrections recorded** in `~/.lazarus/state/metrics/resurrections.ndjson`. **All hosts are stopped** since 28 Nov 16:15 UTC — see Burn. |
 | **LLM** | **GPT via OpenAI**, `gpt-5.4-mini`. Verified live: 111 in / 53 out tokens, ~$0.000134 per call ⇒ ~75,000 calls per $10. |
@@ -776,3 +777,45 @@ Every number in that first answer came from the facts object. The model was give
 1. **Provider test.** The doc branches on `process.env.LZ_LLM === "anthropic"`. We run GPT, so that branch would have silently disabled the LLM path and left only the regex. It now tests `llm.model !== "mock-1"` — any real provider.
 2. **Both LLM calls fall back instead of failing.** A classification or narration call that throws (rate limit, no credit) drops to the deterministic answer rather than 500-ing the voice route. A demo that loses its voice is bad; a demo whose status page dies because OpenAI is slow is worse.
 3. **The gate asserts a read-only intent carries no proposal,** and that the injection sentence produces at most a proposal — never an action. The doc checks only that status and withdraw classify.
+
+---
+
+### 🟡 Phase 33 — VPS deployment and budgets · 28 Nov 2026 · code in, **needs a VPS**
+
+| File | What it is |
+|---|---|
+| `packages/core/src/budget.ts` | `startBudgetGuard` — a process below its role's floor logs `budget-floor` and exits **78** (EX_CONFIG). Under systemd it restarts and exits again until it is refunded: loud, not leaky. `LZ_FLOOR_<ROLE>` overrides a floor, `LZ_BUDGET=0` disables the guard |
+| `services/{host,operator,watchtower}/src/main.ts` | the guard wired into all three |
+| `deploy/lazarus-host@.service`, `deploy/lazarus-watchtower.service` | systemd units. `RestartSec=60` on hosts so a killed host stays dead long enough for the takeover to finish; `10` for the watchtower |
+| `deploy/cloudflared-config.yml`, `deploy/vps-bootstrap.sh` | the tunnel config and the one-time VPS setup |
+| `docs/DEPLOY.md` | the topology, the key split, and the budget table |
+| `gates/checks/p33.ts` | `p33-topology` + **`p33-budget-floors`** |
+
+**Two deviations:**
+
+1. **The floors are overridable and the guard can be switched off.** The doc's floors are constants, and ours are currently *all* below floor — a host at 0.03 QOR against a 5 QOR floor would exit 78 the instant it started, which is correct behaviour but would make it impossible to run anything while testing on nearly-empty accounts. `LZ_BUDGET=0` and `LZ_FLOOR_<ROLE>` exist for exactly that.
+2. **A second check, `p33-budget-floors`,** which prints every spending role's balance against its floor. The doc checks topology only — but the thing that actually stopped this build was running out of money, not running out of machines.
+
+**The key split is the security point of this phase, not the latency:** the VPS gets only `LZ_HOST_D_MNEMONIC`, `LZ_HOST_E_MNEMONIC`, `LZ_WATCHER_MNEMONIC` and `LZ_PEER_TOKEN`. `account(role)` throws `missing LZ_<ROLE>_MNEMONIC` for anything else, so a compromised VPS **cannot** act as the owner, the operator or the attacker. That is a guard, not an inconvenience.
+
+---
+
+### ✅ Phase 34 — Evidence pack and submission documents · 28 Nov 2026
+
+| File | What it is |
+|---|---|
+| `scripts/evidence-pack.ts` | `pnpm evidence:pack` → `evidence/EVIDENCE.md` + `evidence/evidence.ndjson`. **Generated: 1,024 transactions across 30 kinds** |
+| `scripts/demo-run.ts` | `pnpm demo:run` — the recorded run, with a preflight that refuses to start if the API is down or any spending role is below its floor |
+| `scripts/kill-holder.ts` | kills through the same endpoint as the public button |
+| `gates/checks/p34.ts` | `p34-evidence-complete` |
+| `README.md`, `THREAT_MODEL.md`, `LIMITS.md`, `AI_USAGE.md`, `COSTS.md` | at the **repo root**, where a judge looks first |
+
+**The evidence kinds in the doc's gate do not exist.** The doc itself warns about this, and it was right: its `need` list has `anchor`, but nothing emits that — the batcher writes `batch-submit` with `anchored: true`. More importantly, **the doc's list omits the resurrection entirely**, which is the centrepiece of the whole submission. The gate now checks ten exact kinds including `evm:record-takeover` and `resurrection-cert`, and names the *claim* in the failure message, not just the kind — a missing line there means a sentence in the README has nothing behind it, which is the only thing this gate exists to prevent.
+
+**Three other changes:**
+
+1. **`demo:run` has a preflight.** The doc's version starts by creating an agent on the `demo` profile — which burns ~47 QOR/hour. If the fourth step then fails, you have a new agent spending money while you debug. It now checks the API and every spending role's floor *before* genesis, and stops instead of half-running.
+2. **The fraud and clone demos are deliberately not in `demo:run`.** Each costs a 1,000 QOR bond or a permanently slashed host, so they stay one-shot manual commands whose evidence the pack picks up.
+3. **The evidence pack reports takeover timing as well as resume timing,** and the total resurrection count, because the median of one measured run is not a statistic and the document should not imply that it is.
+
+**Measured numbers now in `COSTS.md`:** ≈ 275 QOR of fees across 1,024 transactions; a post is ≈ 0.105 QOR; `recordTakeover` ≈ 0.17; the `demo` profile ≈ **47 QOR/hour/agent**, `steady` ≈ 15, paused **0**. And the ratio that matters: **439 takeover requests and 249 approvals for 50 actual takeovers** — the rank-stagger rule not applying to a long-dead lease, which is the single biggest saving available.
