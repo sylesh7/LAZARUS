@@ -11,8 +11,8 @@ Two things live here:
 
 | | |
 |---|---|
-| **Last green gate** | **`pnpm gate 18` GREEN** ✅ — all 28 checks of P0–P18 pass. **PARTS 0, A and B COMPLETE.** |
-| **Next phase** | **Phase 19** — the lease engine, pure and table-tested (`LAZARUS-Backend.md` line 4656). Offline. |
+| **Last green gate** | **`pnpm gate 20` GREEN** ✅ — all 30 checks of P0–P20 pass. |
+| **Next phase** | **Phase 21** — agent runtime, memory graph, LLM, paid content service (`LAZARUS-Backend.md` line 5134). |
 | **Hosts** | A/B/C running locally on 7101–7103, `~/.lazarus/hosts.json` written |
 | **Batch 0** | submitted, anchored at main-chain height 10871551, inbox 0..3. Challenge window **3600 s** — it finalizes ~1 h after submission, which P17 withdrawals need. |
 | **LazarusControl** | **`0x9dcb792febab3b8b03920c307db106fdf8bf9a94`** on Diana, block 10869743 |
@@ -54,8 +54,8 @@ Gates are **cumulative**: `pnpm gate 12` re-runs every check of P0…P12. Never 
 | | 17 · Withdrawal executor (L2 → L1) | 4171 | ✅ |
 | **PART C — Hosts** (8) | | | |
 | | 18 · Host daemon skeleton | 4320 | ✅ |
-| | 19 · The lease engine (pure, table-tested) | 4656 | ⬜ |
-| | 20 · Heartbeats, observation, self-fencing; gas calibration | 4862 | ⬜ |
+| | 19 · The lease engine (pure, table-tested) | 4656 | ✅ |
+| | 20 · Heartbeats, observation, self-fencing; gas calibration | 4862 | ✅ |
 | | 21 · Agent runtime, memory graph, LLM, paid content | 5134 | ⬜ |
 | | 22 · Memory vault (epoch keys, encrypted checkpoints) | 5554 | ⬜ |
 | | 23 · Genesis, host bonds, holder runs the task | 5948 | ⬜ |

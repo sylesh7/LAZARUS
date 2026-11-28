@@ -6,6 +6,7 @@ import type { InboxFeed } from "@lazarus/core/feed";
 import type { Mirror } from "@lazarus/core/mirror";
 import type { Logger } from "@lazarus/core/log";
 import type { BlobStore } from "./blobs.js";
+import { Supervisor } from "./supervisor.js";
 
 export interface DaemonDeps {
   role: HostRole;
@@ -20,6 +21,7 @@ export interface DaemonDeps {
 
 export class Daemon {
   readonly agents = new Set<Hex>();
+  readonly sups = new Map<Hex, Supervisor>();
   private lastTip = 0n;
 
   constructor(readonly d: DaemonDeps) {}
@@ -40,9 +42,32 @@ export class Daemon {
   async tick(tip: bigint): Promise<void> {
     this.lastTip = tip;
     this.discover();
+    for (const id of this.agents) {
+      let s = this.sups.get(id);
+      if (!s) {
+        s = new Supervisor(id, this.d.me, this.d.role, this.d.feed, this.d.log);
+        this.sups.set(id, s);
+      }
+      await s.tick(tip).catch((e) => this.d.log("supervisor-error", { agentId: id, error: String(e?.message ?? e) }));
+    }
   }
 
   status() {
-    return { role: this.d.role, evm: this.d.me.evm, tip: this.lastTip.toString(), inboxHead: this.d.feed.head.toString(), agents: [...this.agents] };
+    return {
+      role: this.d.role,
+      evm: this.d.me.evm,
+      tip: this.lastTip.toString(),
+      inboxHead: this.d.feed.head.toString(),
+      agents: [...this.agents],
+      supervisors: [...this.sups.values()].map((s) => ({
+        agentId: s.agentId,
+        state: s.state,
+        epoch: s.last?.view.epoch.toString(),
+        holder: s.last?.view.holder,
+        leaseUntil: s.last?.lease.leaseUntil.toString(),
+        dead: s.last?.lease.dead,
+        paused: s.last?.lease.paused,
+      })),
+    };
   }
 }
