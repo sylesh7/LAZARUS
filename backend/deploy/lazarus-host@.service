@@ -1,0 +1,19 @@
+[Unit]
+Description=LAZARUS host %i
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=lazarus
+WorkingDirectory=/home/lazarus/lazarus/backend
+Environment=NODE_ENV=production
+Environment=LZ_ALLOW_DIE=1
+ExecStart=/usr/bin/pnpm --filter @lazarus/host start -- --role %i
+Restart=always
+# 60 s matters: a host killed by the public button must stay dead for one full
+# demo lease plus grace (15 + 6 blocks ≈ 21–40 s) so the takeover completes.
+# It then rejoins as a BACKUP, ready for the next kill.
+RestartSec=60
+
+[Install]
+WantedBy=multi-user.target

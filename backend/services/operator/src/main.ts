@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { account, ROLLUP_ID, stateDir } from "@lazarus/core/env";
 import { makeRest } from "@lazarus/core/rest";
 import { logger } from "@lazarus/core/log";
+import { startBudgetGuard } from "@lazarus/core/budget";
 import { Rebuilder } from "./rebuild.js";
 import { Batcher } from "./batcher.js";
 import { WithdrawalExecutor } from "./withdrawals.js";
@@ -42,6 +43,7 @@ process.on("exit", release);
 
 const rest = makeRest();
 const me = await account("OPERATOR");
+startBudgetGuard("OPERATOR", me, log);
 const rebuilder = new Rebuilder(rest, ROLLUP_ID);
 const batcher = new Batcher(rest, me, ROLLUP_ID, log);
 const executor = new WithdrawalExecutor(rest, me, ROLLUP_ID, log);

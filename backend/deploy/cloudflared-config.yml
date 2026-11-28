@@ -1,0 +1,16 @@
+# ~/.cloudflared/config.yml on the MacBook. Replace <your-domain>.
+# M1 runs the API, the operator, hosts A/B/C and the content service; the VPS
+# runs hosts D/E and the watchtower, so both sides must be reachable.
+tunnel: lazarus
+ingress:
+  - hostname: api.<your-domain>
+    service: http://localhost:7300
+  - hostname: hosta.<your-domain>
+    service: http://localhost:7101
+  - hostname: hostb.<your-domain>
+    service: http://localhost:7102
+  - hostname: hostc.<your-domain>
+    service: http://localhost:7103
+  - hostname: app.<your-domain>
+    service: http://localhost:5173
+  - service: http_status:404
