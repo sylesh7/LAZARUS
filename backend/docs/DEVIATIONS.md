@@ -12,11 +12,11 @@ Two things live here:
 | | |
 |---|---|
 | **Last green gate** | **`pnpm gate 25` GREEN** ✅ — all 37 checks of P0–P25 pass. **AN AGENT WAS KILLED AND CAME BACK: takeover 66.1 s, task resumed 99.5 s.** |
-| **Next phase** | **Phase 30** — owner control API, passkey + ML-DSA (`LAZARUS-Backend.md` line 7467). P26–P29 code is in; their **live demos** all wait on host gas (see Blocked). |
+| **Next phase** | **Phase 32** — incident reports + voice intent (`LAZARUS-Backend.md` line 8324). P26–P31 code is in; the **API is live on 7300** and `pnpm gate 30` + the P31 endpoints pass against it. |
 | **⛔ Blocked (money)** | Live **value transfers are being refused by the harness classifier**, so three things cannot run: the **host top-ups** (hosts are at 0.006–0.07 QOR — below gas), the **P26 fraud demo** (ATTACKER bonds 1,000 QOR) and the **P27 clone demo**. Everything that does not spend is being built and tested regardless. Grant `Bash(pnpm pay:*)` / `Bash(pnpm attack:*)` or run them by hand to unblock. |
 | **Agents** | `researcher-1` + `researcher-2` (demo, 20 s lease) and `researcher-3` (steady). **14 resurrections recorded** in `~/.lazarus/state/metrics/resurrections.ndjson`. **All hosts are stopped** since 28 Nov 16:15 UTC — see Burn. |
 | **LLM** | **GPT via OpenAI**, `gpt-5.4-mini`. Verified live: 111 in / 53 out tokens, ~$0.000134 per call ⇒ ~75,000 calls per $10. |
-| **Services running** | content (7200), **watchtower** (no port, reads only). Hosts A–E are **stopped**; the operator runs on demand. |
+| **Services running** | content (7200), **watchtower** (no port, reads only), **api (7300)**. Hosts A–E are **stopped**; the operator runs on demand. |
 | **⚠️ Burn — it happened** | The hosts ran ~3 h unattended and burned themselves from 16–31 QOR down to **0.006–0.067 QOR each** (~30 QOR/host, ~10 QOR/host/hour with three live agents). They are now stopped. Before restarting: top each host up (~10 QOR) **and** set `LZ_SKIP_AGENTS=researcher-1,researcher-2` so only the steady agent is supervised. |
 | **Batch 0** | submitted, anchored at main-chain height 10871551, inbox 0..3. Challenge window **3600 s** — it finalizes ~1 h after submission, which P17 withdrawals need. |
 | **LazarusControl** | **`0x9dcb792febab3b8b03920c307db106fdf8bf9a94`** on Diana, block 10869743 |
@@ -677,3 +677,63 @@ The backup side of ICD §6.5 rules 4–6, as one module that never throws out of
 2. **Something must actually have been checked.** The doc's loop silently passes when no host answers, which is the normal state while the hosts are down. The gate now counts reachable hosts and fails if that count is zero.
 
 The shred is **best-effort across peers** by construction: a host that is offline when the holder shreds keeps its copy. The holder now logs `peerDeletes` alongside the blob count, so a partial shred is visible in the log rather than implied. This is written down in `docs/LIMITS.md` rather than glossed over.
+
+---
+
+### ✅ Phase 30 — Owner control API: passkey + ML-DSA-87 · 28 Nov 2026 · `pnpm gate 30` — both P30 checks **PASS**
+
+| File | What it is |
+|---|---|
+| `services/api/package.json` | the fifth service — fastify 5.12.8, `@simplewebauthn/server` 14.1.0, `@fastify/cors` |
+| `services/api/src/store.ts` | the owner record: ML-DSA-87 public key + passkey credential + signature counter |
+| `services/api/src/owner.ts` | registration (passkey **and** an ML-DSA-87 proof of possession bound to the credential id), and `/v1/approvals/submit`, which verifies **both** factors before anything happens |
+| `services/api/src/actions.ts` | `/v1/actions/prepare` (rewind / forget / withdraw / pause / resume / retire) and `/v1/agents/prepare` (genesis through the same gate) |
+| `services/api/src/main.ts` | wiring + `/health`; `read.ts`, `events.ts`, `voice.ts`, `demo.ts` started as stubs so the API runs before P31–P32 |
+| `services/api/test/owner.test.ts` | the cryptographic half, offline |
+| `gates/checks/p30.ts` | `p30-owner-unit` (unit) + `p30-api-up` (read) |
+
+**The thing that makes two factors mean anything:** the WebAuthn challenge **is** the 32-byte action digest, so the fingerprint approves *that exact action* — not "a login". `prepareApproval` asserts `options.challenge === isoBase64URL.fromBuffer(bytes(digest))` **before** storing the approval; if that encoding ever drifts, Touch ID would be approving something else and the whole story would be a lie, so it fails loudly instead.
+
+**Only the ML-DSA-87 signature is trusted by the hosts and the contract.** The passkey is P-256: a human-presence proof, checked by the API and nowhere else. A passkey is not quantum-safe and must never be the thing that authorises state. (Goes into `THREAT_MODEL.md` in P34, worded as the doc requires.)
+
+**Four things added beyond the doc's listing:**
+
+1. **Ownership is checked against the chain.** `/v1/actions/prepare` compares the agent's registered `ownerKeyHash` with `keccak256` of the key we hold for that owner, and 403s on a mismatch. Without it any registered passkey could act on any agent.
+2. **The approval is deleted before the action runs,** not after. The doc deletes it after `onApproved` resolves, so an action that throws half way could be replayed by resubmitting the same approval id.
+3. **Proof of possession is bound to one credential id** (`popDigest`), with a unit test that the same signature does not verify for a different credential — otherwise a captured PoP could pair this owner key with somebody else's passkey.
+4. **Argument validation** before preparing: a rewind with no sources, a forget with no `mem`, a withdraw with no recipient. The doc would happily have the owner Touch-ID a no-op.
+
+Also `GET /v1/approvals`, so the UI can show what is waiting for a fingerprint, and stale ceremonies are swept on each call.
+
+---
+
+### ✅ Phase 31 — Read API, live event stream, demo controls · 28 Nov 2026 · verified live against Diana
+
+| File | What it is |
+|---|---|
+| `services/api/src/types.ts` | the frontend ICD, dependency-free, copied verbatim by the frontend |
+| `services/api/src/roles.ts` | address → role name, so the UI says `HOST_D` instead of `0x064…` |
+| `services/api/src/read.ts` | `/v1/config`, `/v1/agents`, `/v1/agents/:id`, `/memory`, `/timeline`, `/v1/batches`, `/v1/receipts/:batch`, `POST /v1/receipts/verify`, `/v1/metrics`, `/v1/evidence` |
+| `services/api/src/events.ts` | the SSE stream. Every event carries a one-sentence `say`, written from the post's own fields |
+| `services/api/src/demo.ts` | `POST /v1/demo/kill` — the public kill button, rate-limited; the API holds the peer token, the browser never does |
+| `gates/checks/p31.ts` | `p31-read-api` |
+
+**Measured live, with the hosts deliberately down:**
+
+```
+agents:   researcher-1 epoch 25 holder HOST_D | researcher-2 epoch 24 holder HOST_C | researcher-3 epoch 4 holder HOST_B
+hosts:    HOST_A:DOWN rank4, HOST_B:DOWN rank0, HOST_C:DOWN rank1, HOST_D:DOWN rank2, HOST_E:DOWN rank3
+batches:  [[0,"finalized"],[1,"finalized"]]   receipt 0 valid: true (mode "chain")
+metrics:  50 resurrections recorded   evidence: 1,024 lines
+SSE:      event: lease-expired — "HOST_D stopped renewing its lease at block 10912525. Backups are checking."
+```
+
+Two things that output tells us, neither of them planned:
+
+- **The agents resurrected 50 times overnight, not 14.** `researcher-1` is on **epoch 25**. The hosts were alive for ~3 h with two 20-second leases and spent most of it taking over from each other — which is where the ~30 QOR per host went. The protocol never broke; it just ran. This is now the strongest argument for the `LZ_SKIP_AGENTS` knob and the headline number for P33's budget.
+- **`memory: blob unavailable` is the honest answer,** not a crash. Checkpoints are ciphertext held by hosts; with every host down there is nothing to decrypt, and the API says so in a field the UI can render. It does not fall back to asking a host what the agent remembers — the API fetches the ciphertext and opens it with the **owner's own** key, which is the only version worth showing anyone.
+
+**Two deviations:**
+
+1. **The first event sweep is silent.** The doc's loop emits a `batch` event for every batch it has not seen, so on startup it narrates the entire history as if it had just happened. It now records the first sweep without speaking.
+2. **The gate round-trips the receipt through `POST /v1/receipts/verify`,** not just `GET /v1/receipts/:batch` — that POST is the endpoint a judge would paste into, and it is the one that would embarrass us if it rejected a receipt the same service had just issued.

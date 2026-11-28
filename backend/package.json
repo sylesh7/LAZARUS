@@ -37,7 +37,8 @@
     "attack:bad-batch": "tsx scripts/bad-batch.ts",
     "attack:clone": "tsx scripts/rogue-clone.ts --role HOST_E",
     "owner": "tsx scripts/owner-action.ts",
-    "owner:audit": "tsx scripts/owner-audit.ts"
+    "owner:audit": "tsx scripts/owner-audit.ts",
+    "api": "pnpm --filter @lazarus/api start"
   },
   "dependencies": {
     "@cosmjs/stargate": "0.39.0",
