@@ -6,90 +6,90 @@ export default function Services() {
     <section id="services" className="section">
       <div className="container">
         <div className="row-layout mb-64 absj9q_root ">
-          <h2 className="absj9q_title">How we can help you</h2>
+          <h2 className="absj9q_title">What LAZARUS does</h2>
           <p className="text-body-l">
             {
-              "We've worked with enterprises, midmarket and fast-growing startups. We're extremely agile and don't like to sit around and just bill you."
+              "An agent runs on one of five hosts. When that host fails, is cloned or is compromised, the protocol moves the agent, its wallet and its memory to another host, and records every step on chain."
             }
           </p>
         </div>
         <StickySteps
-          labels={["AI Chief of Staff", "Design Retainer", "UX Innovation"]}
+          labels={["Resurrection","Fencing","Settlement"]}
           hrefs={[
-            "/service/ai-brain",
-            "/service/design-retainer",
-            "/service/ux-innovation",
+            "https://github.com/sylesh7/LAZARUS/blob/main/backend/LAZARUS-Backend.md#phase-25--resurrection-live-kill-the-holder-watch-the-agent-come-back",
+            "https://github.com/sylesh7/LAZARUS/blob/main/backend/contracts/contracts/LazarusControl.sol",
+            "https://github.com/sylesh7/LAZARUS/blob/main/backend/services/operator/src",
           ]}
-          glyphs={["brain", "pen", "rocket"]}
+          glyphs={["heart","umbrella","blocks"]}
           steps={[
-            <div key="/service/ai-brain">
-              <h3>AI Chief of Staff</h3>
+            <div key="https://github.com/sylesh7/LAZARUS/blob/main/backend/LAZARUS-Backend.md#phase-25--resurrection-live-kill-the-holder-watch-the-agent-come-back">
+              <h3>Resurrection</h3>
               <p className="text-body mb-24 text-color-secondary _2kjtXW_description">
                 {
-                  "Set up an AI Chief of Staff: shared rules, connected tools and a memory that turns your team's daily AI use into organisational intelligence. Built with you."
+                  "When the holder stops renewing its lease, the next backup collects three key shares, rebuilds the wallet key in memory only, moves the funds to a fresh wallet, restores the last encrypted checkpoint and continues the task."
                 }
               </p>
             </div>,
-            <div key="/service/design-retainer">
-              <h3>Design Retainer</h3>
+            <div key="https://github.com/sylesh7/LAZARUS/blob/main/backend/contracts/contracts/LazarusControl.sol">
+              <h3>Fencing</h3>
               <p className="text-body mb-24 text-color-secondary _2kjtXW_description">
-                Get an on-demand design department without hiring. Product,
-                marketing and brand design on a flexible retainer, run by
-                designers with 60+ products shipped.
+                {
+                  "LazarusControl stores each agent's epoch and holder. A takeover needs three host ML-DSA-87 approvals, checked on chain by pqcVerify. Two conflicting heartbeats from one host slash its bond."
+                }
               </p>
             </div>,
-            <div key="/service/ux-innovation">
-              <h3>UX Innovation</h3>
+            <div key="https://github.com/sylesh7/LAZARUS/blob/main/backend/services/operator/src">
+              <h3>Settlement</h3>
               <p className="text-body mb-24 text-color-secondary _2kjtXW_description">
-                Run startup-speed UX research, design and strategy in flexible
-                sprints. Three hours a week from you, full engagement from us, a
-                prototype to test every sprint.
+                {
+                  "Heartbeats, checkpoints, key shares and approvals are posts on lazarus-1. The operator batches them with an ML-DSA-87 anchor; finalized batches yield receipts and pay withdrawals on L1."
+                }
               </p>
             </div>,
           ]}
           visuals={[
             <Image
-              key="/service/ai-brain"
+              key="https://github.com/sylesh7/LAZARUS/blob/main/backend/LAZARUS-Backend.md#phase-25--resurrection-live-kill-the-holder-watch-the-agent-come-back"
               src={{
-                src: "/_next/static/immutable/media/ai-chief-of-staff.2vsdvq1m7jzto.webp",
+                src: "/images/lazarus/svc-resurrection.webp",
                 width: 2160,
                 height: 1350,
                 blurWidth: 8,
                 blurHeight: 5,
                 blurDataURL:
-                  "data:image/webp;base64,UklGRvgAAABXRUJQVlA4TOwAAAAvBwABEM1VICICHgjICQAAAIBrY4IgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEABAARCVQ8AADyQARMAAACA898LRYADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAICncAyEHAQAAADj/ewkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABQ80AwTAAAAADOf0cEFAQBAACBAwAAAAAQAQAAAAAAAIEAAAQAAAAAgQMCCCKEBAFAEt7bwq7OLQ/48dOq3vKNTAFkfc5il31X3JMBEdvliP5Kxz6gFVmftbF+nWMTeA==",
+                  "data:image/webp;base64,UklGRigAAABXRUJQVlA4IBwAAAAwAQCdASoIAAUAA4BaJZwAA3AA/vN8jax/0IAA",
               }}
-              alt="AI Chief of Staff illustration"
+              alt="Resurrection: five hosts, the holder's lease expired, three approvals, HOST_B takes over"
               sizes="(max-width: 767px) 100vw, 640px"
               className="width-100 height-100 object-fit-cover"
             />,
             <Image
-              key="/service/design-retainer"
+              key="https://github.com/sylesh7/LAZARUS/blob/main/backend/contracts/contracts/LazarusControl.sol"
               src={{
-                src: "/_next/static/immutable/media/design-retainer.06whi57qneccg.webp",
+                src: "/images/lazarus/svc-fencing.webp",
                 width: 2160,
                 height: 1350,
                 blurWidth: 8,
                 blurHeight: 5,
                 blurDataURL:
-                  "data:image/webp;base64,UklGRvgAAABXRUJQVlA4TOsAAAAvBwABEM1VICICHgi6CgQAAID3ZwRwQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIkCAyjUAAOCBgJwAAAAAnP+phQABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYKG880A2cgAAAADOPx0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAf/NAMEwAAAAAzn93OAkAAEIUAAAAAAACAQAAAAAAEAAgAAACAAAAAIADAIigiAQCAAJUQ7g66AOeU/1uo5+brX4BpGS2rC/6lQBhbWvvnX63QgHZ8jn1kdoqC/ADAA==",
+                  "data:image/webp;base64,UklGRiYAAABXRUJQVlA4IBoAAAAwAQCdASoIAAUAA4BaJaQAA3AA/vRSxoAAAA==",
               }}
-              alt="Design Retainer illustration"
+              alt="Fencing: LazarusControl moves the agent to epoch 2; a second takeover for the same epoch reverts"
               sizes="(max-width: 767px) 100vw, 640px"
               className="width-100 height-100 object-fit-cover"
             />,
             <Image
-              key="/service/ux-innovation"
+              key="https://github.com/sylesh7/LAZARUS/blob/main/backend/services/operator/src"
               src={{
-                src: "/_next/static/immutable/media/ux-innovation.2ad5fm2-9hunr.webp",
+                src: "/images/lazarus/svc-settlement.webp",
                 width: 2160,
                 height: 1350,
                 blurWidth: 8,
                 blurHeight: 5,
                 blurDataURL:
-                  "data:image/webp;base64,UklGRvAAAABXRUJQVlA4TOQAAAAvBwABEM1VICICHgjaCQQAAIBXvwFIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAARACk3c0HAAAeyDAIAAAAwPnv4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFSdB7IJAAAAAHD+OwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACUB4JhAgAAAHD+OwQBP3EAIAgAAAAAAAAEAABAuAAAAAAAAAAAAEAAAUAEEAgkCFCNBPx8wH2VeYrVz5E74PivClWeYzXAX111lq93WYDfvrf6uY2MAxQ=",
+                  "data:image/webp;base64,UklGRiYAAABXRUJQVlA4IBoAAAAwAQCdASoIAAUAA4BaJaQAA3AA/vQaZ/0IAA==",
               }}
-              alt="UX Innovation illustration"
+              alt="Settlement: inbox posts become an anchored batch, then a verified receipt and a paid withdrawal"
               sizes="(max-width: 767px) 100vw, 640px"
               className="width-100 height-100 object-fit-cover"
             />,

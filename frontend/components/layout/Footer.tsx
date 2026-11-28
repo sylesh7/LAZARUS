@@ -19,14 +19,14 @@ export default function Footer() {
               <div className="xy-align-center p-24 mx-12 mt-12 radius-s m4U4QW_screen">
                 <LedMatrix
                   glyph="terminal"
-                  label="Claude Code course"
+                  label="Build log"
                   play={false}
                 />
               </div>
               <div className="y-align-center gap-12 px-16 m4U4QW_strip">
                 <i className="flex-none m4U4QW_status" />
                 <span className="text-mono line-height-100 m4U4QW_label">
-                  BNZ-LM 48×48
+                  LZR-LM 48×48
                 </span>
                 <span className="y-align-center m4U4QW_pads">
                   <i />
@@ -39,148 +39,103 @@ export default function Footer() {
           </LedStage>
           <p className="text-body-s y-align-center hP-FLq_line">
             <span className="text-color-heading font-weight-heading">
-              Claude Code course
+              Build log
             </span>
             <Button
               variant="link"
               size="s"
-              href="/resources/courses/context-engineering-claude-code"
+              href="https://github.com/sylesh7/LAZARUS/blob/main/backend/docs/DEVIATIONS.md"
             >
-              Explore
+              Read
             </Button>
           </p>
         </div>
         <nav className="grid-4 grid-1-sm hP-FLq_groups" aria-label="Sitemap">
           <div key="0" className="display-grid hP-FLq_column">
             <FooterLinkGroup
-              key="/service"
-              heading={{ label: "All Services", href: "/service" }}
+              key="service"
+              heading={{ label: "Protocol", href: "#services" }}
               links={[
-                { label: "AI Chief of Staff", href: "/service/ai-brain" },
-                { label: "UX Innovation", href: "/service/ux-innovation" },
-                { label: "Design Retainer", href: "/service/design-retainer" },
-                { label: "MVP Development", href: "/service/mvp-development" },
-                {
-                  label: "Digital Transformation",
-                  href: "/service/digital-transformation",
-                },
-                {
-                  label: "7-Day Free Functional App",
-                  href: "/service/free-functional-app",
-                },
-                {
-                  label: "2-Week Design Sprint",
-                  href: "/service/2-week-design-sprint",
-                },
-                {
-                  label: "90-Day Digital Acceleration",
-                  href: "/service/90-day-digital-acceleration",
-                },
+                { label: "Agents and hosts", href: "https://github.com/sylesh7/LAZARUS/blob/main/backend/LAZARUS-Backend.md#1-what-lazarus-is-technically-one-paragraph" },
+                { label: "Leases and heartbeats", href: "https://github.com/sylesh7/LAZARUS/blob/main/backend/LAZARUS-Backend.md#65-lease-rule-normative-implemented-in-leasets-phase-19" },
+                { label: "Takeover quorum", href: "https://github.com/sylesh7/LAZARUS/blob/main/backend/LAZARUS-Backend.md#phase-24--takeover-protocol-requests-approvals-shard-release" },
+                { label: "Key shares", href: "https://github.com/sylesh7/LAZARUS/blob/main/backend/packages/core/src/shards.ts" },
+                { label: "Encrypted memory", href: "https://github.com/sylesh7/LAZARUS/blob/main/backend/LAZARUS-Backend.md#phase-22--memory-vault-epoch-keys-encrypted-checkpoints-replication" },
+                { label: "Surgical Rewind", href: "https://github.com/sylesh7/LAZARUS/blob/main/backend/LAZARUS-Backend.md#phase-28--surgical-rewind-provenance-taint-owner-approved" },
+                { label: "Forget", href: "https://github.com/sylesh7/LAZARUS/blob/main/backend/LAZARUS-Backend.md#phase-29--forget-memory-epoch-shredding----if-time-permits" },
+                { label: "Owner approvals", href: "https://github.com/sylesh7/LAZARUS/blob/main/backend/LAZARUS-Backend.md#phase-30--owner-control-api-passkey-touch-id--ml-dsa-87-owner-key" },
               ]}
             />
           </div>
           <div key="1" className="display-grid hP-FLq_column">
             <FooterLinkGroup
-              key="/capabilities"
-              heading={{ label: "Capabilities", href: "/capabilities" }}
+              key="capabilities"
+              heading={{ label: "Contract", href: "https://github.com/sylesh7/LAZARUS/blob/main/backend/contracts/contracts/LazarusControl.sol" }}
               links={[
-                { label: "Maintenance", href: "/capabilities/maintenance" },
-                {
-                  label: "Go live support",
-                  href: "/capabilities/go-live-support",
-                },
-                {
-                  label: "Product Management",
-                  href: "/capabilities/product-management",
-                },
-                { label: "Development", href: "/capabilities/development" },
-                { label: "UX Design", href: "/capabilities/ux-design" },
-                { label: "Discovery", href: "/capabilities/discovery" },
+                { label: "LazarusControl.sol", href: "https://github.com/sylesh7/LAZARUS/blob/main/backend/contracts/contracts/LazarusControl.sol" },
+                { label: "IQorePQC.sol", href: "https://github.com/sylesh7/LAZARUS/blob/main/backend/contracts/contracts/interfaces/IQorePQC.sol" },
+                { label: "Contract tests", href: "https://github.com/sylesh7/LAZARUS/blob/main/backend/contracts/test/LazarusControl.test.ts" },
+                { label: "Wire codec", href: "https://github.com/sylesh7/LAZARUS/blob/main/backend/packages/core/src/codec.ts" },
+                { label: "Digests", href: "https://github.com/sylesh7/LAZARUS/blob/main/backend/LAZARUS-Backend.md#63-digests-signed-messages" },
+                { label: "ABI", href: "https://github.com/sylesh7/LAZARUS/blob/main/backend/packages/core/abi/LazarusControl.json" },
               ]}
             />
             <FooterLinkGroup
-              key="/industry"
-              heading={{ label: "Industries", href: "/industry" }}
+              key="industry"
+              heading={{ label: "Rollup", href: "https://github.com/sylesh7/LAZARUS/blob/main/backend/services/operator/src" }}
               links={[
-                { label: "Finance", href: "/industry/finance" },
-                { label: "Insurtech", href: "/industry/insurtech" },
-                { label: "Legal", href: "/industry/legal" },
-                { label: "SaaS", href: "/industry/saas" },
-                { label: "Energy", href: "/industry/energy" },
-                { label: "Healthcare", href: "/industry/healthcare" },
-                { label: "Public Sector", href: "/industry/public-sector" },
+                { label: "lazarus-1", href: "https://github.com/sylesh7/LAZARUS/blob/main/backend/scripts/create-rollup.ts" },
+                { label: "Inbox feed", href: "https://github.com/sylesh7/LAZARUS/blob/main/backend/packages/core/src/feed.ts" },
+                { label: "Mirror", href: "https://github.com/sylesh7/LAZARUS/blob/main/backend/packages/core/src/mirror.ts" },
+                { label: "Batcher", href: "https://github.com/sylesh7/LAZARUS/blob/main/backend/services/operator/src/batcher.ts" },
+                { label: "Rebuilder", href: "https://github.com/sylesh7/LAZARUS/blob/main/backend/services/operator/src/rebuild.ts" },
+                { label: "Receipts", href: "https://github.com/sylesh7/LAZARUS/blob/main/backend/packages/core/src/receipts.ts" },
+                { label: "Withdrawals", href: "https://github.com/sylesh7/LAZARUS/blob/main/backend/services/operator/src/withdrawals.ts" },
               ]}
             />
           </div>
           <div key="2" className="display-grid hP-FLq_column">
             <FooterLinkGroup
-              key="/case-studies"
-              heading={{ label: "Case Studies", href: "/case-studies" }}
+              key="case-studies"
+              heading={{ label: "Proofs", href: "#case-studies" }}
               links={[
-                { label: "Geo Assist", href: "/case-study/geo-assist" },
-                { label: "PIMA", href: "/case-study/pima" },
-                { label: "Antragplus", href: "/case-study/antragplus" },
-                { label: "Ooodles", href: "/case-study/ooodles" },
-                { label: "BEUC", href: "/case-study/beuc" },
-                { label: "ComX", href: "/case-study/comx" },
-                { label: "Ostrom", href: "/case-study/ostrom" },
-                { label: "ProBackup", href: "/case-study/probackup" },
-                { label: "Dearest", href: "/case-study/dearest" },
-                { label: "UniCredit", href: "/case-study/unicredit" },
-                { label: "SmartLegal", href: "/case-study/smartlegal" },
-                { label: "HomeServe", href: "/case-study/homeserve" },
-                { label: "Assemblio", href: "/case-study/assemblio" },
+                { label: "Resurrection", href: "https://github.com/sylesh7/LAZARUS/blob/main/backend/LAZARUS-Backend.md#phase-25--resurrection-live-kill-the-holder-watch-the-agent-come-back" },
+                { label: "LazarusControl", href: "https://github.com/sylesh7/LAZARUS/blob/main/backend/contracts/contracts/LazarusControl.sol" },
+                { label: "Key shares", href: "https://github.com/sylesh7/LAZARUS/blob/main/backend/packages/core/src/shards.ts" },
+                { label: "Five hosts", href: "https://github.com/sylesh7/LAZARUS/blob/main/backend/LAZARUS-Backend.md#3-architecture" },
+                { label: "lazarus-1", href: "https://github.com/sylesh7/LAZARUS/blob/main/backend/packages/core/src/feed.ts" },
+                { label: "Receipts", href: "https://github.com/sylesh7/LAZARUS/blob/main/backend/packages/core/src/receipts.ts" },
+                { label: "Watchtower", href: "https://github.com/sylesh7/LAZARUS/blob/main/backend/LAZARUS-Backend.md#part-d--watchtower-p26--p27" },
+                { label: "Equivocation", href: "https://github.com/sylesh7/LAZARUS/blob/main/backend/contracts/contracts/LazarusControl.sol#L251" },
+                { label: "Memory vault", href: "https://github.com/sylesh7/LAZARUS/blob/main/backend/LAZARUS-Backend.md#phase-22--memory-vault-epoch-keys-encrypted-checkpoints-replication" },
+                { label: "Withdrawals", href: "https://github.com/sylesh7/LAZARUS/blob/main/backend/services/operator/src/withdrawals.ts" },
+                { label: "Owner key", href: "https://github.com/sylesh7/LAZARUS/blob/main/backend/LAZARUS-Backend.md#phase-30--owner-control-api-passkey-touch-id--ml-dsa-87-owner-key" },
+                { label: "Gates", href: "https://github.com/sylesh7/LAZARUS/blob/main/backend/gates/gate.ts" },
+                { label: "Evidence", href: "https://github.com/sylesh7/LAZARUS/blob/main/backend/LAZARUS-Backend.md#342-evidence-pack-scriptsevidence-packts" },
               ]}
             />
           </div>
           <div key="3" className="display-grid hP-FLq_column">
             <FooterLinkGroup
-              key="/about-us"
-              heading={{ label: "About us", href: "/about-us" }}
+              key="about-us"
+              heading={{ label: "About", href: "https://github.com/sylesh7/LAZARUS" }}
               links={[]}
             />
             <FooterLinkGroup
-              key="/resources"
-              heading={{ label: "Resources", href: "/resources" }}
+              key="resources"
+              heading={{ label: "Docs", href: "https://github.com/sylesh7/LAZARUS/tree/main/backend/docs" }}
               links={[
-                {
-                  label: "Sales Closer Tool",
-                  href: "/resources/tools/sales-assist",
-                },
-                { label: "Copy Fixer", href: "/resources/tools/copy-fixer" },
-                {
-                  label: "GitHub Breakouts",
-                  href: "/resources/tools/github-breakouts",
-                },
-                {
-                  label: "Claude Agents",
-                  href: "/resources/guides/claude-code-team-agents",
-                },
-                {
-                  label: "MVP Blueprint",
-                  href: "/resources/guides/mvp-blueprint",
-                },
-                {
-                  label: "Claude Skills",
-                  href: "/resources/guides/claude-skills",
-                },
-                {
-                  label: "The Operating Brain",
-                  href: "/resources/know-how/operating-brain",
-                },
-                {
-                  label: "Sitemap Architecture for 2026",
-                  href: "/resources/know-how/sitemap-architecture",
-                },
-                {
-                  label: "Design Evolution",
-                  href: "/resources/know-how/design-evolution",
-                },
-                {
-                  label: "Claude Code Course",
-                  href: "/resources/courses/context-engineering-claude-code",
-                },
-                { label: "Blog", href: "/blog" },
+                { label: "Backend build document", href: "https://github.com/sylesh7/LAZARUS/blob/main/backend/LAZARUS-Backend.md" },
+                { label: "Frontend", href: "https://github.com/sylesh7/LAZARUS/tree/main/frontend" },
+                { label: "Runbook", href: "https://github.com/sylesh7/LAZARUS/blob/main/backend/docs/RUNBOOK.md" },
+                { label: "Build log", href: "https://github.com/sylesh7/LAZARUS/blob/main/backend/docs/DEVIATIONS.md" },
+                { label: "Verified chain facts", href: "https://github.com/sylesh7/LAZARUS/blob/main/backend/LAZARUS-Backend.md#2-verified-facts-this-build-depends-on" },
+                { label: "Architecture", href: "https://github.com/sylesh7/LAZARUS/blob/main/backend/LAZARUS-Backend.md#3-architecture" },
+                { label: "Wire formats", href: "https://github.com/sylesh7/LAZARUS/blob/main/backend/LAZARUS-Backend.md#6-interface-control-document-icd-wire-formats" },
+                { label: "Lease rule", href: "https://github.com/sylesh7/LAZARUS/blob/main/backend/LAZARUS-Backend.md#65-lease-rule-normative-implemented-in-leasets-phase-19" },
+                { label: "Cost table", href: "https://github.com/sylesh7/LAZARUS/blob/main/backend/LAZARUS-Backend.md#appendix-b--cost-table-planning-numbers-replace-with-measured-ones" },
+                { label: "Troubleshooting", href: "https://github.com/sylesh7/LAZARUS/blob/main/backend/LAZARUS-Backend.md#appendix-d--troubleshooting-by-symptom" },
+                { label: "Credits", href: "https://github.com/sylesh7/LAZARUS/blob/main/backend/LAZARUS-Backend.md#appendix-f--credits-and-prior-art" },
               ]}
             />
           </div>
@@ -677,40 +632,40 @@ export default function Footer() {
               style={{ "--delay": "0.58s" }}
             />
           </svg>
-          <span className="font-weight-heading">Bonanza Studios</span>
+          <span className="font-weight-heading">LAZARUS</span>
         </AppLink>
         <p className="text-body-s">
           {"© "}
-          {2026} Bonanza Studios, Berlin
+          {2026} LAZARUS · QoreChain Diana
         </p>
         <nav className="x-align-left gap-24 hP-FLq_legal" aria-label="Legal">
           <AppLink
-            key="/imprint"
-            href="/imprint"
+            key="https://github.com/sylesh7/LAZARUS/blob/main/backend/docs/RUNBOOK.md"
+            href="https://github.com/sylesh7/LAZARUS/blob/main/backend/docs/RUNBOOK.md"
             className="position-relative link-underline"
           >
-            Imprint
+            Runbook
           </AppLink>
           <AppLink
-            key="/privacy-policy"
-            href="/privacy-policy"
+            key="https://github.com/sylesh7/LAZARUS/blob/main/backend/docs/DEVIATIONS.md"
+            href="https://github.com/sylesh7/LAZARUS/blob/main/backend/docs/DEVIATIONS.md"
             className="position-relative link-underline"
           >
-            Privacy policy
+            Build log
           </AppLink>
           <AppLink
-            key="/terms-of-service"
-            href="/terms-of-service"
+            key="https://explore.qore.network"
+            href="https://explore.qore.network"
             className="position-relative link-underline"
           >
-            Terms of Service
+            Explorer
           </AppLink>
           <AppLink
-            key="https://www.linkedin.com/in/behradmirafshar/"
-            href="https://www.linkedin.com/in/behradmirafshar/"
+            key="https://github.com/sylesh7/LAZARUS"
+            href="https://github.com/sylesh7/LAZARUS"
             className="position-relative link-underline"
           >
-            LinkedIn
+            GitHub
           </AppLink>
         </nav>
       </div>

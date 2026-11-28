@@ -8,14 +8,14 @@ export default function CaseStudies() {
         <div className="pb-128">
           <div className="row-layout mb-64 absj9q_root ">
             <h2 className="absj9q_title">
-              The difference between 90 days and 18 months?{" "}
+              What happens when a host fails?{" "}
               <span className="text-color-secondary display-block">
-                The partner.
+                Another one takes over.
               </span>
             </h2>
             <p className="text-body-l">
               {
-                "Here's what happens when you stop gathering requirements and start shipping outcomes."
+                "Each card is one part of the protocol and the check that proves it."
               }
             </p>
           </div>
@@ -28,8 +28,8 @@ export default function CaseStudies() {
               style={{ "--span": 5 }}
             >
               <MediaCard
-                title="Complex multi-stakeholder project. Core concept validated in two weeks with officers and decision-makers in the room."
-                href="/case-study/pima"
+                title="The holder stops renewing its lease. A backup collects three key shares, rebuilds the wallet in memory and continues the task."
+                href="https://github.com/sylesh7/LAZARUS/blob/main/backend/LAZARUS-Backend.md#phase-25--resurrection-live-kill-the-holder-watch-the-agent-come-back"
                 thumb={{
                   data: {
                     brand: {
@@ -39,31 +39,28 @@ export default function CaseStudies() {
                       surface: "#f2f7fc",
                     },
                     headline: {
-                      value: "2",
-                      label: "weeks",
-                      context: "to a validated concept",
+                      value: "3",
+                      label: "shares",
+                      context: "rebuild the wallet key",
                     },
-                    stats: [
-                      { value: "4", label: "iterations" },
-                      { value: "1", label: "process for every inspector" },
-                    ],
-                    highlights: ["Checklist", "Photos", "Report"],
-                    trend: { direction: "up", from: "Day 1", to: "Week 2" },
+                    stats: [{ value: "3", label: "host approvals" }, { value: "1", label: "new holder per epoch" }],
+                    highlights: ["Lease expired", "Shares opened", "Task resumed"],
+                    trend: { direction: "up", from: "HOST_A", to: "HOST_B" },
                     product: {
-                      name: "PIMA",
-                      icon: "check",
-                      screen: "Inspection",
+                      name: "Resurrection",
+                      icon: "shield",
+                      screen: "Agent back online",
                     },
                   },
                   type: "bento",
                 }}
                 logo={{
                   src: {
-                    src: "/images/clients/pima.webp",
-                    width: 400,
+                    src: "/images/lazarus/wm-resurrection.webp",
+                    width: 412,
                     height: 160,
                   },
-                  alt: "PIMA logo",
+                  alt: "Resurrection",
                 }}
                 aspectRatio="3 / 4"
               />
@@ -74,8 +71,8 @@ export default function CaseStudies() {
               style={{ "--span": 6 }}
             >
               <MediaCard
-                title="From UK brand to German market. 3 products live in 12 months"
-                href="/case-study/homeserve"
+                title="LazarusControl is the fencing authority: one epoch, one holder. The first valid takeover wins; any other reverts."
+                href="https://github.com/sylesh7/LAZARUS/blob/main/backend/contracts/contracts/LazarusControl.sol"
                 thumb={{
                   data: {
                     brand: {
@@ -85,39 +82,28 @@ export default function CaseStudies() {
                       surface: "#fbf8f6",
                     },
                     headline: {
-                      value: "3",
-                      label: "products live",
-                      context: "in 12 months",
+                      value: "1",
+                      label: "holder",
+                      context: "per epoch, on chain",
                     },
-                    stats: [
-                      { value: "30+", label: "propositions tested" },
-                      { value: "4", label: "testing cycles" },
-                    ],
-                    highlights: [
-                      "Checkout rebuilt",
-                      "Compliance passed",
-                      "German users",
-                    ],
-                    trend: {
-                      direction: "up",
-                      from: "UK brand",
-                      to: "German market",
-                    },
+                    stats: [{ value: "4,627 B", label: "ML-DSA-87 signature" }, { value: "2,592 B", label: "host public key" }],
+                    highlights: ["recordTakeover", "reportEquivocation", "retire"],
+                    trend: { direction: "up", from: "Epoch 1", to: "Epoch 2" },
                     product: {
-                      name: "HomeServe",
-                      icon: "cart",
-                      screen: "Checkout",
+                      name: "LazarusControl",
+                      icon: "shield",
+                      screen: "Takeover recorded",
                     },
                   },
                   type: "graph",
                 }}
                 logo={{
                   src: {
-                    src: "/images/clients/homeserve.webp",
-                    width: 400,
+                    src: "/images/lazarus/wm-lazaruscontrol.webp",
+                    width: 479,
                     height: 160,
                   },
-                  alt: "HomeServe logo",
+                  alt: "LazarusControl",
                 }}
                 aspectRatio="4 / 3"
               />
@@ -130,8 +116,8 @@ export default function CaseStudies() {
               style={{ "--span": 8 }}
             >
               <MediaCard
-                title="They were about to build a self-service app. Our workshops showed them they needed something completely different."
-                href="/case-study/antragplus"
+                title="The wallet key never sits whole at rest. A 32-byte seed is split 3-of-5 and each share is sealed to one host with ML-KEM-1024."
+                href="https://github.com/sylesh7/LAZARUS/blob/main/backend/packages/core/src/shards.ts"
                 thumb={{
                   data: {
                     brand: {
@@ -141,31 +127,28 @@ export default function CaseStudies() {
                       surface: "#f5f7fe",
                     },
                     headline: {
-                      value: "5 → 1",
-                      label: "tools",
-                      context: "one replaces five",
+                      value: "5 → 3",
+                      label: "shares",
+                      context: "any three rebuild the key",
                     },
-                    stats: [
-                      { value: "1", label: "day to first use" },
-                      { value: "4", label: "weeks of discovery and UX" },
-                    ],
-                    highlights: ["Research", "Drafting", "Templates"],
-                    trend: { direction: "down", from: "5 tools", to: "1 tool" },
+                    stats: [{ value: "33 B", label: "per share" }, { value: "1", label: "host per sealed share" }],
+                    highlights: ["Shamir", "QoreSeal", "ML-KEM-1024"],
+                    trend: { direction: "down", from: "5 shares", to: "3 needed" },
                     product: {
-                      name: "AntragPlus",
+                      name: "Key shares",
                       icon: "check",
-                      screen: "Grant writing",
+                      screen: "Seed rebuilt in memory",
                     },
                   },
                   type: "ui",
                 }}
                 logo={{
                   src: {
-                    src: "/images/clients/antragplus.webp",
-                    width: 400,
+                    src: "/images/lazarus/wm-key-shares.webp",
+                    width: 352,
                     height: 160,
                   },
-                  alt: "Antragplus logo",
+                  alt: "Key shares",
                 }}
                 aspectRatio="16 / 9"
               />
@@ -177,29 +160,27 @@ export default function CaseStudies() {
             >
               <figure className="row-layout m-0 gap-24 pl-24 line-left">
                 <blockquote className="text-body text-color-heading m-0 B-45UG_ruleQuote">
-                  They came in wanting to build a self-service portal. Two
-                  workshops later, the entire product direction changed. That
-                  pivot saved them months of building the wrong thing.
+                  {"If something in this document disagrees with what the chain returns, the chain wins: stop, note it, fix the code, continue."}
                 </blockquote>
                 <figcaption className="y-align-center text-align-left gap-12 text-body-s">
                   <span className="radius-pill flex-none overflow-hidden border-default B-45UG_avatar ">
                     <Image
                       src={{
-                        src: "/images/team/behrad-mirafshar.webp",
-                        width: 1500,
-                        height: 1188,
+                        src: "/images/lazarus/avatar-backend.webp",
+                        width: 512,
+                        height: 512,
                       }}
-                      alt="Portrait of Behrad Mirafshar"
+                      alt="LAZARUS"
                       sizes="32px"
                       className="display-block width-100 height-auto aspect-ratio-square object-fit-cover B-45UG_photo"
                     />
                   </span>
                   <div>
                     <div className="text-color-heading font-weight-heading">
-                      Behrad Mirafshar
+                      Build rule 4
                     </div>
                     <div className="text-color-secondary">
-                      {"Founder & CEO"}
+                      {"LAZARUS backend document"}
                     </div>
                   </div>
                 </figcaption>
@@ -213,8 +194,8 @@ export default function CaseStudies() {
               style={{ "--span": 5 }}
             >
               <MediaCard
-                title="Acquired app. Months of limbo. Live on iOS and Android in 3 months."
-                href="/case-study/dearest"
+                title="Five hosts per agent: five independent processes with five independent keys, each with a proven ML-DSA-87 key on chain."
+                href="https://github.com/sylesh7/LAZARUS/blob/main/backend/LAZARUS-Backend.md#3-architecture"
                 thumb={{
                   data: {
                     brand: {
@@ -225,35 +206,28 @@ export default function CaseStudies() {
                       onAccent: "#1f2f2a",
                     },
                     headline: {
-                      value: "3",
-                      label: "months",
-                      context: "to iOS and Android",
+                      value: "5",
+                      label: "hosts",
+                      context: "five processes, five keys",
                     },
-                    stats: [
-                      { value: "2", label: "platforms live" },
-                      { value: "1", label: "pivot from B2C to B2B" },
-                    ],
-                    highlights: [
-                      "Coach bookings",
-                      "Core flows",
-                      "iOS and Android",
-                    ],
-                    trend: { direction: "up", from: "Limbo", to: "Live" },
+                    stats: [{ value: "3", label: "approvals for a takeover" }, { value: "1", label: "holder at a time" }],
+                    highlights: ["Heartbeats", "Checkpoints", "Approvals"],
+                    trend: { direction: "up", from: "Backup", to: "Holder" },
                     product: {
-                      name: "Dearest",
+                      name: "Five hosts",
                       icon: "calendar",
-                      screen: "Coach session",
+                      screen: "Lease rota",
                     },
                   },
                   type: "bento",
                 }}
                 logo={{
                   src: {
-                    src: "/images/clients/dearest.webp",
-                    width: 400,
+                    src: "/images/lazarus/wm-hosts.webp",
+                    width: 329,
                     height: 160,
                   },
-                  alt: "Dearest logo",
+                  alt: "Five hosts",
                 }}
                 aspectRatio="3 / 4"
               />
@@ -264,8 +238,8 @@ export default function CaseStudies() {
               style={{ "--span": 6 }}
             >
               <MediaCard
-                title="100k+ downloads. €20M raised. Two years embedded. They just extended for another six months."
-                href="/case-study/ostrom"
+                title="lazarus-1 is the agent's control plane: heartbeats, checkpoints, key shares and approvals, all ordered by QoreChain."
+                href="https://github.com/sylesh7/LAZARUS/blob/main/backend/packages/core/src/feed.ts"
                 thumb={{
                   data: {
                     brand: {
@@ -275,39 +249,28 @@ export default function CaseStudies() {
                       surface: "#f1f8f6",
                     },
                     headline: {
-                      value: "100k+",
-                      label: "downloads",
-                      context: "€20M raised",
+                      value: "1 h",
+                      label: "challenge window",
+                      context: "3,600 s on testnet",
                     },
-                    stats: [
-                      { value: "2+", label: "years embedded" },
-                      { value: "−50%", label: "charging costs" },
-                    ],
-                    highlights: [
-                      "VPP feature",
-                      "Landing pages",
-                      "User testing",
-                    ],
-                    trend: {
-                      direction: "up",
-                      from: "Trial month",
-                      to: "6-month extension",
-                    },
+                    stats: [{ value: "6 KiB", label: "max post" }, { value: "1–64", label: "entries per batch" }],
+                    highlights: ["qledger-v1", "Based", "Optimistic"],
+                    trend: { direction: "up", from: "Inbox", to: "Finalized" },
                     product: {
-                      name: "Ostrom",
+                      name: "lazarus-1",
                       icon: "bolt",
-                      screen: "Optimized VPP charge",
+                      screen: "Batch anchored",
                     },
                   },
                   type: "graph",
                 }}
                 logo={{
                   src: {
-                    src: "/images/clients/ostrom.webp",
-                    width: 400,
+                    src: "/images/lazarus/wm-lazarus-1.webp",
+                    width: 294,
                     height: 160,
                   },
-                  alt: "Ostrom logo",
+                  alt: "lazarus-1",
                 }}
                 aspectRatio="4 / 3"
               />
@@ -320,8 +283,8 @@ export default function CaseStudies() {
               style={{ "--span": 8 }}
             >
               <MediaCard
-                title="No direction. No launches. 4 weeks later: 150 leads and a pivot that landed enterprise contracts"
-                href="/case-study/smartlegal"
+                title="Every batch carries the creator's ML-DSA-87 anchor. A receipt verifies against chain state; flip one character and it is rejected."
+                href="https://github.com/sylesh7/LAZARUS/blob/main/backend/packages/core/src/receipts.ts"
                 thumb={{
                   data: {
                     brand: {
@@ -331,31 +294,28 @@ export default function CaseStudies() {
                       surface: "#f5f6fe",
                     },
                     headline: {
-                      value: "150",
-                      label: "leads",
-                      context: "in 4 weeks",
+                      value: "2",
+                      label: "roots re-checked",
+                      context: "state and withdrawals",
                     },
-                    stats: [
-                      { value: "24", label: "qualified" },
-                      { value: "$38K", label: "pipeline" },
-                    ],
-                    highlights: ["Business", "Estate", "Accidents"],
-                    trend: { direction: "up", from: "Week 1", to: "Week 4" },
+                    stats: [{ value: "1", label: "anchor signature per batch" }, { value: "1", label: "flipped character rejects it" }],
+                    highlights: ["Anchor", "Receipt", "Verify"],
+                    trend: { direction: "up", from: "Submitted", to: "Verified" },
                     product: {
-                      name: "Allie",
+                      name: "Receipts",
                       icon: "chat",
-                      screen: "Your legal assistant",
+                      screen: "Receipt verified",
                     },
                   },
                   type: "ui",
                 }}
                 logo={{
                   src: {
-                    src: "/images/clients/smartlegal.webp",
-                    width: 364,
+                    src: "/images/lazarus/wm-receipts.webp",
+                    width: 288,
                     height: 160,
                   },
-                  alt: "SmartLegal logo",
+                  alt: "Receipts",
                 }}
                 aspectRatio="16 / 9"
               />
@@ -367,29 +327,27 @@ export default function CaseStudies() {
             >
               <figure className="row-layout m-0 gap-24 pl-24 line-left">
                 <blockquote className="text-body text-color-heading m-0 B-45UG_ruleQuote">
-                  {
-                    "Bonanza has surpassed all our expectations. We regard them as our Chief Growth & Product Officer"
-                  }
+                  {"Five hosts on two machines are five independent processes with five independent keys. Do not claim five machines."}
                 </blockquote>
                 <figcaption className="y-align-center text-align-left gap-12 text-body-s">
                   <span className="radius-pill flex-none overflow-hidden border-default B-45UG_avatar ">
                     <Image
                       src={{
-                        src: "/images/people/ahswant-akula.webp",
+                        src: "/images/lazarus/avatar-backend.webp",
                         width: 512,
                         height: 512,
                       }}
-                      alt="Ahswant Akula, CEO at Smart Legal"
+                      alt="LAZARUS"
                       sizes="32px"
                       className="display-block width-100 height-auto aspect-ratio-square object-fit-cover B-45UG_photo"
                     />
                   </span>
                   <div>
                     <div className="text-color-heading font-weight-heading">
-                      Ahswant Akula
+                      Topology note
                     </div>
                     <div className="text-color-secondary">
-                      {"CEO & Co-founder"}
+                      {"LAZARUS backend document"}
                     </div>
                   </div>
                 </figcaption>
@@ -403,8 +361,8 @@ export default function CaseStudies() {
               style={{ "--span": 6 }}
             >
               <MediaCard
-                title="Examining the design of choice screens in the context of the Digital Markets Act"
-                href="/case-study/beuc"
+                title="A watchtower re-executes every batch. A wrong one is challenged and the submitter's 1,000 QOR bond is slashed."
+                href="https://github.com/sylesh7/LAZARUS/blob/main/backend/LAZARUS-Backend.md#part-d--watchtower-p26--p27"
                 thumb={{
                   data: {
                     brand: {
@@ -414,35 +372,28 @@ export default function CaseStudies() {
                       surface: "#f4f8fe",
                     },
                     headline: {
-                      value: "7",
-                      label: "designs tested",
-                      context: "for EU choice screens",
+                      value: "1,000",
+                      label: "QOR slashed",
+                      context: "half burned, half to the challenger",
                     },
-                    stats: [
-                      { value: "6", label: "months of study" },
-                      { value: "2", label: "research methods" },
-                    ],
-                    highlights: ["Workshops", "Prototypes", "Interviews"],
-                    trend: {
-                      direction: "up",
-                      from: "Gatekeeper first",
-                      to: "Fair choice",
-                    },
+                    stats: [{ value: "500", label: "QOR to the challenger" }, { value: "500", label: "QOR burned" }],
+                    highlights: ["Re-execute", "Challenge", "Slash"],
+                    trend: { direction: "down", from: "Bad batch", to: "Rejected" },
                     product: {
-                      name: "Choice screen",
-                      icon: "check",
-                      screen: "Choose your browser",
+                      name: "Watchtower",
+                      icon: "shield",
+                      screen: "Fraud proof upheld",
                     },
                   },
                   type: "bento",
                 }}
                 logo={{
                   src: {
-                    src: "/images/clients/beuc.webp",
-                    width: 400,
+                    src: "/images/lazarus/wm-watchtower.webp",
+                    width: 394,
                     height: 160,
                   },
-                  alt: "BEUC logo",
+                  alt: "Watchtower",
                 }}
                 aspectRatio="4 / 3"
               />
@@ -453,8 +404,8 @@ export default function CaseStudies() {
               style={{ "--span": 5 }}
             >
               <MediaCard
-                title="They were stuck renting to freelancers. Now they serve global businesses. 2.3X growth."
-                href="/case-study/ooodles"
+                title="Two different heartbeats signed by one host for the same epoch and sequence prove a clone. That host's bond is slashed."
+                href="https://github.com/sylesh7/LAZARUS/blob/main/backend/contracts/contracts/LazarusControl.sol#L251"
                 thumb={{
                   data: {
                     brand: {
@@ -464,39 +415,28 @@ export default function CaseStudies() {
                       surface: "#faf8ff",
                     },
                     headline: {
-                      value: "95%",
-                      label: "retention",
-                      context: "a year after the pivot",
+                      value: "2",
+                      label: "heartbeats",
+                      context: "same epoch, same sequence",
                     },
-                    stats: [
-                      { value: "2.3X", label: "revenue growth" },
-                      { value: "50%", label: "LTV growth" },
-                    ],
-                    highlights: [
-                      "Enterprise buyers",
-                      "Self-serve orders",
-                      "Global IT procurement",
-                    ],
-                    trend: {
-                      direction: "up",
-                      from: "Freelancers",
-                      to: "Enterprise",
-                    },
+                    stats: [{ value: "50%", label: "of the bond to the reporter" }, { value: "50%", label: "burned" }],
+                    highlights: ["Same epoch", "Same seq", "Different digest"],
+                    trend: { direction: "down", from: "Clone", to: "Slashed" },
                     product: {
-                      name: "Ooodles",
-                      icon: "cart",
-                      screen: "Device order",
+                      name: "Equivocation",
+                      icon: "bolt",
+                      screen: "Host slashed",
                     },
                   },
                   type: "graph",
                 }}
                 logo={{
                   src: {
-                    src: "/images/clients/ooodles.webp",
-                    width: 320,
+                    src: "/images/lazarus/wm-equivocation.webp",
+                    width: 417,
                     height: 160,
                   },
-                  alt: "Ooodles logo",
+                  alt: "Equivocation",
                 }}
                 aspectRatio="3 / 4"
               />
@@ -510,28 +450,28 @@ export default function CaseStudies() {
             >
               <figure className="row-layout m-0 gap-24 pl-24 line-left">
                 <blockquote className="text-body text-color-heading m-0 B-45UG_ruleQuote">
-                  I’m impressed by the work of Bonanza. Not only is the result
-                  impressive, but also the professional project management,
-                  attention to our feedback and creativity was top-notch
+                  {"A heartbeat that lands after expiry never revives a dead lease."}
                 </blockquote>
                 <figcaption className="y-align-center text-align-left gap-12 text-body-s">
                   <span className="radius-pill flex-none overflow-hidden border-default B-45UG_avatar ">
                     <Image
                       src={{
-                        src: "/images/people/jens-popper.webp",
+                        src: "/images/lazarus/avatar-backend.webp",
                         width: 512,
                         height: 512,
                       }}
-                      alt="Dr.-Ing. Jens Popper, client testimonial portrait"
+                      alt="LAZARUS"
                       sizes="32px"
                       className="display-block width-100 height-auto aspect-ratio-square object-fit-cover B-45UG_photo"
                     />
                   </span>
                   <div>
                     <div className="text-color-heading font-weight-heading">
-                      Dr. -Ing. Jens Popper
+                      Lease rule 1
                     </div>
-                    <div className="text-color-secondary">CPO</div>
+                    <div className="text-color-secondary">
+                      {"Interface Control Document §6.5"}
+                    </div>
                   </div>
                 </figcaption>
               </figure>
@@ -542,8 +482,8 @@ export default function CaseStudies() {
               style={{ "--span": 8 }}
             >
               <MediaCard
-                title="Their sales team demos the product. Now the website does it for them."
-                href="/case-study/assemblio"
+                title="Memory is checkpointed and encrypted under epoch keys. Surgical Rewind removes what a tainted source touched, with owner approval."
+                href="https://github.com/sylesh7/LAZARUS/blob/main/backend/LAZARUS-Backend.md#phase-28--surgical-rewind-provenance-taint-owner-approved"
                 thumb={{
                   data: {
                     brand: {
@@ -553,39 +493,28 @@ export default function CaseStudies() {
                       surface: "#faf7ff",
                     },
                     headline: {
-                      value: "€2.1M",
-                      label: "raised",
-                      context: "after the new website",
+                      value: "1",
+                      label: "owner approval",
+                      context: "per rewind",
                     },
-                    stats: [
-                      { value: "2", label: "years of growth" },
-                      { value: "2", label: "months to launch" },
-                    ],
-                    highlights: [
-                      "3D product demo",
-                      "Webflow build",
-                      "Design system",
-                    ],
-                    trend: {
-                      direction: "up",
-                      from: "Launch",
-                      to: "2 years later",
-                    },
+                    stats: [{ value: "3", label: "hosts per memory key post" }, { value: "1", label: "checkpoint chain" }],
+                    highlights: ["Checkpoint", "Rewind", "Forget"],
+                    trend: { direction: "down", from: "Tainted", to: "Clean" },
                     product: {
-                      name: "Assemblio",
-                      icon: "bolt",
-                      screen: "Interactive product demo",
+                      name: "Memory vault",
+                      icon: "check",
+                      screen: "Surgical Rewind",
                     },
                   },
                   type: "ui",
                 }}
                 logo={{
                   src: {
-                    src: "/images/clients/assemblio.webp",
-                    width: 361,
+                    src: "/images/lazarus/wm-memory.webp",
+                    width: 436,
                     height: 160,
                   },
-                  alt: "Assemblio logo",
+                  alt: "Memory vault",
                 }}
                 aspectRatio="16 / 9"
               />
@@ -598,8 +527,8 @@ export default function CaseStudies() {
               style={{ "--span": 5 }}
             >
               <MediaCard
-                title="They had high churn and a static UI. We built a one-screen app with live status logs."
-                href="/case-study/probackup"
+                title="L2 to L1 withdrawals are paid only from finalized batches. A restart never pays the same withdrawal twice."
+                href="https://github.com/sylesh7/LAZARUS/blob/main/backend/services/operator/src/withdrawals.ts"
                 thumb={{
                   data: {
                     brand: {
@@ -610,35 +539,28 @@ export default function CaseStudies() {
                       onAccent: "#0b0f2e",
                     },
                     headline: {
-                      value: "1",
-                      label: "screen",
-                      context: "for every backup",
+                      value: "1 h",
+                      label: "to finality",
+                      context: "then paid on L1",
                     },
-                    stats: [
-                      { value: "3", label: "SaaS tools backed up" },
-                      { value: "12", label: "months of partnership" },
-                    ],
-                    highlights: ["Airtable", "Monday.com", "ClickUp"],
-                    trend: {
-                      direction: "down",
-                      from: "High churn",
-                      to: "Lower churn",
-                    },
+                    stats: [{ value: "1 QOR", label: "minimum deposit" }, { value: "10 uqor", label: "per posted byte" }],
+                    highlights: ["Deposit", "Transfer", "Withdraw"],
+                    trend: { direction: "up", from: "L2", to: "L1" },
                     product: {
-                      name: "ProBackup",
-                      icon: "shield",
-                      screen: "Live status log",
+                      name: "Withdrawals",
+                      icon: "cart",
+                      screen: "Withdrawal paid",
                     },
                   },
                   type: "bento",
                 }}
                 logo={{
                   src: {
-                    src: "/images/clients/probackup.webp",
-                    width: 400,
+                    src: "/images/lazarus/wm-withdrawals.webp",
+                    width: 395,
                     height: 160,
                   },
-                  alt: "ProBackup logo",
+                  alt: "Withdrawals",
                 }}
                 aspectRatio="3 / 4"
               />
@@ -649,8 +571,8 @@ export default function CaseStudies() {
               style={{ "--span": 6 }}
             >
               <MediaCard
-                title="Redesigning ComX’s Onboarding to Activate New Users in Days, Not Weeks"
-                href="/case-study/comx"
+                title="The owner approves with Touch ID, which unlocks an ML-DSA-87 owner key in the browser. Voice can answer, never act."
+                href="https://github.com/sylesh7/LAZARUS/blob/main/backend/LAZARUS-Backend.md#phase-30--owner-control-api-passkey-touch-id--ml-dsa-87-owner-key"
                 thumb={{
                   data: {
                     brand: {
@@ -661,39 +583,28 @@ export default function CaseStudies() {
                       onAccent: "#0a1d36",
                     },
                     headline: {
-                      value: "22",
-                      label: "days to launch",
-                      context: "down from 45",
+                      value: "2",
+                      label: "factors",
+                      context: "passkey and ML-DSA-87",
                     },
-                    stats: [
-                      { value: "60%", label: "more engagement" },
-                      { value: "50%", label: "faster launches" },
-                    ],
-                    highlights: [
-                      "Campaign analytics",
-                      "Real-time tracking",
-                      "Clear metrics",
-                    ],
-                    trend: {
-                      direction: "down",
-                      from: "45 days",
-                      to: "22 days",
-                    },
+                    stats: [{ value: "0", label: "secrets stored in the browser" }, { value: "1", label: "signature per approval" }],
+                    highlights: ["Pause", "Resume", "Withdraw"],
+                    trend: { direction: "up", from: "Request", to: "Approved" },
                     product: {
-                      name: "ComX",
+                      name: "Owner key",
                       icon: "calendar",
-                      screen: "Campaign launch",
+                      screen: "Approve with Touch ID",
                     },
                   },
                   type: "graph",
                 }}
                 logo={{
                   src: {
-                    src: "/images/clients/comx.webp",
-                    width: 400,
+                    src: "/images/lazarus/wm-owner.webp",
+                    width: 338,
                     height: 160,
                   },
-                  alt: "ComX logo",
+                  alt: "Owner key",
                 }}
                 aspectRatio="4 / 3"
               />

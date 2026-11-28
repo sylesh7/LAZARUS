@@ -9,17 +9,17 @@ export default function ProductsShipped() {
       <div className="theme-dark ">
         <section className="section" data-display="OURS">
           <div className="container column-layout y-align-center gap-128 VIkmZq_layout">
-            <ShippedCard value={60} suffix="+" label="Products shipped" />
+            <ShippedCard value={3} suffix="/5" label="Shares rebuild the key" />
             <div className="row-layout mb-64 absj9q_root ">
               <h2 className="absj9q_title">
-                Code first. Prototype first.{" "}
+                Signed first. Settled first.{" "}
                 <span className="text-color-secondary display-block">
-                  Results, not slide decks.
+                  Proofs, not promises.
                 </span>
               </h2>
               <p className="text-body-l">
-                We own the process from the first word to the live product, and
-                stay in your corner after.
+                Every heartbeat, approval and takeover is a signed post on lazarus-1
+                or a call to LazarusControl, with a transaction you can open.
               </p>
             </div>
           </div>
@@ -31,17 +31,17 @@ export default function ProductsShipped() {
           <section className="section RwLHhG_scene" data-display="TRUST">
             <div className="container display-grid align-items-center RwLHhG_layout">
               <h2 className="mb-0">
-                <Fragment key="0">Partners that</Fragment>
+                <Fragment key="0">Built on a</Fragment>
                 <Fragment key="1">
                   {" "}
                   <br />
-                  trust in us
+                  post-quantum stack
                 </Fragment>
               </h2>
               <div className="gap-40 align-items-center RwLHhG_field">
                 <AppLink
-                  key="antragplus"
-                  href="/case-study/antragplus"
+                  key="qorechain"
+                  href="https://github.com/sylesh7/LAZARUS/blob/main/backend/LAZARUS-Backend.md#2-verified-facts-this-build-depends-on"
                   className="display-block RwLHhG_item"
                   style={{
                     "--drift-x": "8.3%",
@@ -52,16 +52,16 @@ export default function ProductsShipped() {
                 >
                   <Image
                     className="width-auto display-block object-fit-contain filter-logo RwLHhG_logo"
-                    src="/images/clients/antragplus.webp"
-                    alt="Antragplus logo"
-                    width={400}
+                    src="/images/lazarus/wm-qorechain.webp"
+                    alt="QoreChain"
+                    width={332}
                     height={160}
                     sizes="(max-width: 767px) 128px, 200px"
                   />
                 </AppLink>
                 <AppLink
-                  key="assemblio"
-                  href="/case-study/assemblio"
+                  key="diana"
+                  href="https://github.com/sylesh7/LAZARUS/blob/main/backend/docs/RUNBOOK.md"
                   className="display-block RwLHhG_item"
                   style={{
                     "--drift-x": "52.1%",
@@ -72,15 +72,15 @@ export default function ProductsShipped() {
                 >
                   <Image
                     className="width-auto display-block object-fit-contain filter-logo RwLHhG_logo"
-                    src="/images/clients/assemblio.webp"
-                    alt="Assemblio logo"
-                    width={361}
+                    src="/images/lazarus/wm-diana.webp"
+                    alt="Diana testnet"
+                    width={435}
                     height={160}
                     sizes="(max-width: 767px) 128px, 200px"
                   />
                 </AppLink>
                 <span
-                  key="awork"
+                  key="qledger"
                   className="display-block RwLHhG_item"
                   style={{
                     "--drift-x": "7.4%",
@@ -91,16 +91,16 @@ export default function ProductsShipped() {
                 >
                   <Image
                     className="width-auto display-block object-fit-contain filter-logo RwLHhG_logo"
-                    src="/images/clients/awork.webp"
-                    alt="Awork logo"
-                    width={280}
+                    src="/images/lazarus/wm-qledger.webp"
+                    alt="qledger-v1"
+                    width={344}
                     height={160}
                     sizes="(max-width: 767px) 128px, 200px"
                   />
                 </span>
                 <AppLink
-                  key="beuc"
-                  href="/case-study/beuc"
+                  key="ml-dsa-87"
+                  href="https://github.com/sylesh7/LAZARUS/blob/main/backend/packages/core/src/pq.ts"
                   className="display-block RwLHhG_item"
                   style={{
                     "--drift-x": "56.0%",
@@ -111,15 +111,15 @@ export default function ProductsShipped() {
                 >
                   <Image
                     className="width-auto display-block object-fit-contain filter-logo RwLHhG_logo"
-                    src="/images/clients/beuc.webp"
-                    alt="BEUC logo"
-                    width={400}
+                    src="/images/lazarus/wm-ml-dsa-87.webp"
+                    alt="ML-DSA-87"
+                    width={357}
                     height={160}
                     sizes="(max-width: 767px) 128px, 200px"
                   />
                 </AppLink>
                 <span
-                  key="care-with-care"
+                  key="ml-dsa-44"
                   className="display-block RwLHhG_item"
                   style={{
                     "--drift-x": "2.2%",
@@ -130,15 +130,15 @@ export default function ProductsShipped() {
                 >
                   <Image
                     className="width-auto display-block object-fit-contain filter-logo RwLHhG_logo"
-                    src="/images/clients/care-with-care.webp"
-                    alt="Care with care logo"
-                    width={232}
+                    src="/images/lazarus/wm-ml-dsa-44.webp"
+                    alt="ML-DSA-44"
+                    width={363}
                     height={160}
                     sizes="(max-width: 767px) 128px, 200px"
                   />
                 </span>
                 <span
-                  key="cingo"
+                  key="ml-kem-1024"
                   className="display-block RwLHhG_item"
                   style={{
                     "--drift-x": "51.0%",
@@ -149,16 +149,16 @@ export default function ProductsShipped() {
                 >
                   <Image
                     className="width-auto display-block object-fit-contain filter-logo RwLHhG_logo"
-                    src="/images/clients/cingo.webp"
-                    alt="Cingo logo"
-                    width={252}
+                    src="/images/lazarus/wm-ml-kem-1024.webp"
+                    alt="ML-KEM-1024"
+                    width={438}
                     height={160}
                     sizes="(max-width: 767px) 128px, 200px"
                   />
                 </span>
                 <AppLink
-                  key="comx"
-                  href="/case-study/comx"
+                  key="qoreseal"
+                  href="https://github.com/sylesh7/LAZARUS/blob/main/backend/packages/core/src/seal.ts"
                   className="display-block RwLHhG_item"
                   style={{
                     "--drift-x": "2.6%",
@@ -169,16 +169,16 @@ export default function ProductsShipped() {
                 >
                   <Image
                     className="width-auto display-block object-fit-contain filter-logo RwLHhG_logo"
-                    src="/images/clients/comx.webp"
-                    alt="ComX logo"
-                    width={400}
+                    src="/images/lazarus/wm-qoreseal.webp"
+                    alt="QoreSeal"
+                    width={290}
                     height={160}
                     sizes="(max-width: 767px) 128px, 200px"
                   />
                 </AppLink>
                 <AppLink
-                  key="dearest"
-                  href="/case-study/dearest"
+                  key="x25519"
+                  href="https://github.com/sylesh7/LAZARUS/blob/main/backend/packages/core/src/seal.ts"
                   className="display-block RwLHhG_item"
                   style={{
                     "--drift-x": "51.8%",
@@ -189,16 +189,16 @@ export default function ProductsShipped() {
                 >
                   <Image
                     className="width-auto display-block object-fit-contain filter-logo RwLHhG_logo"
-                    src="/images/clients/dearest.webp"
-                    alt="Dearest logo"
-                    width={400}
+                    src="/images/lazarus/wm-x25519.webp"
+                    alt="X25519"
+                    width={241}
                     height={160}
                     sizes="(max-width: 767px) 128px, 200px"
                   />
                 </AppLink>
                 <AppLink
-                  key="geo-assist"
-                  href="/case-study/geo-assist"
+                  key="shamir"
+                  href="https://github.com/sylesh7/LAZARUS/blob/main/backend/packages/core/src/shards.ts"
                   className="display-block RwLHhG_item"
                   style={{
                     "--drift-x": "11.1%",
@@ -209,15 +209,15 @@ export default function ProductsShipped() {
                 >
                   <Image
                     className="width-auto display-block object-fit-contain filter-logo RwLHhG_logo"
-                    src="/images/clients/geo-assist.webp"
-                    alt="Geo Assist logo"
-                    width={400}
+                    src="/images/lazarus/wm-shamir.webp"
+                    alt="Shamir 3-of-5"
+                    width={343}
                     height={160}
                     sizes="(max-width: 767px) 128px, 200px"
                   />
                 </AppLink>
                 <span
-                  key="grover"
+                  key="pqcverify"
                   className="display-block RwLHhG_item"
                   style={{
                     "--drift-x": "53.6%",
@@ -228,16 +228,16 @@ export default function ProductsShipped() {
                 >
                   <Image
                     className="width-auto display-block object-fit-contain filter-logo RwLHhG_logo"
-                    src="/images/clients/grover.webp"
-                    alt="Grover logo"
-                    width={400}
+                    src="/images/lazarus/wm-pqcverify.webp"
+                    alt="pqcVerify"
+                    width={320}
                     height={160}
                     sizes="(max-width: 767px) 128px, 200px"
                   />
                 </span>
                 <AppLink
-                  key="homeserve"
-                  href="/case-study/homeserve"
+                  key="pqckeystatus"
+                  href="https://github.com/sylesh7/LAZARUS/blob/main/backend/contracts/contracts/interfaces/IQorePQC.sol"
                   className="display-block RwLHhG_item"
                   style={{
                     "--drift-x": "3.9%",
@@ -248,15 +248,15 @@ export default function ProductsShipped() {
                 >
                   <Image
                     className="width-auto display-block object-fit-contain filter-logo RwLHhG_logo"
-                    src="/images/clients/homeserve.webp"
-                    alt="HomeServe logo"
-                    width={400}
+                    src="/images/lazarus/wm-pqckeystatus.webp"
+                    alt="pqcKeyStatus"
+                    width={453}
                     height={160}
                     sizes="(max-width: 767px) 128px, 200px"
                   />
                 </AppLink>
                 <span
-                  key="mersor"
+                  key="solidity"
                   className="display-block RwLHhG_item"
                   style={{
                     "--drift-x": "52.3%",
@@ -267,16 +267,16 @@ export default function ProductsShipped() {
                 >
                   <Image
                     className="width-auto display-block object-fit-contain filter-logo RwLHhG_logo"
-                    src="/images/clients/mersor.webp"
-                    alt="Mersor logo"
-                    width={400}
+                    src="/images/lazarus/wm-solidity.webp"
+                    alt="Solidity"
+                    width={254}
                     height={160}
                     sizes="(max-width: 767px) 128px, 200px"
                   />
                 </span>
                 <AppLink
-                  key="ooodles"
-                  href="/case-study/ooodles"
+                  key="hardhat"
+                  href="https://github.com/sylesh7/LAZARUS/blob/main/backend/contracts/hardhat.config.ts"
                   className="display-block RwLHhG_item"
                   style={{
                     "--drift-x": "3.7%",
@@ -287,16 +287,16 @@ export default function ProductsShipped() {
                 >
                   <Image
                     className="width-auto display-block object-fit-contain filter-logo RwLHhG_logo"
-                    src="/images/clients/ooodles.webp"
-                    alt="Ooodles logo"
-                    width={320}
+                    src="/images/lazarus/wm-hardhat.webp"
+                    alt="Hardhat"
+                    width={267}
                     height={160}
                     sizes="(max-width: 767px) 128px, 200px"
                   />
                 </AppLink>
                 <AppLink
-                  key="ostrom"
-                  href="/case-study/ostrom"
+                  key="viem"
+                  href="https://github.com/sylesh7/LAZARUS/blob/main/backend/packages/core/src/evm.ts"
                   className="display-block RwLHhG_item"
                   style={{
                     "--drift-x": "55.3%",
@@ -307,16 +307,16 @@ export default function ProductsShipped() {
                 >
                   <Image
                     className="width-auto display-block object-fit-contain filter-logo RwLHhG_logo"
-                    src="/images/clients/ostrom.webp"
-                    alt="Ostrom logo"
-                    width={400}
+                    src="/images/lazarus/wm-viem.webp"
+                    alt="viem"
+                    width={163}
                     height={160}
                     sizes="(max-width: 767px) 128px, 200px"
                   />
                 </AppLink>
                 <AppLink
-                  key="pima"
-                  href="/case-study/pima"
+                  key="typescript"
+                  href="https://github.com/sylesh7/LAZARUS/blob/main/backend/packages/core/src"
                   className="display-block RwLHhG_item"
                   style={{
                     "--drift-x": "8.0%",
@@ -327,16 +327,16 @@ export default function ProductsShipped() {
                 >
                   <Image
                     className="width-auto display-block object-fit-contain filter-logo RwLHhG_logo"
-                    src="/images/clients/pima.webp"
-                    alt="PIMA logo"
-                    width={400}
+                    src="/images/lazarus/wm-typescript.webp"
+                    alt="TypeScript"
+                    width={357}
                     height={160}
                     sizes="(max-width: 767px) 128px, 200px"
                   />
                 </AppLink>
                 <AppLink
-                  key="probackup"
-                  href="/case-study/probackup"
+                  key="node"
+                  href="https://github.com/sylesh7/LAZARUS/blob/main/backend/package.json"
                   className="display-block RwLHhG_item"
                   style={{
                     "--drift-x": "58.3%",
@@ -347,15 +347,15 @@ export default function ProductsShipped() {
                 >
                   <Image
                     className="width-auto display-block object-fit-contain filter-logo RwLHhG_logo"
-                    src="/images/clients/probackup.webp"
-                    alt="ProBackup logo"
-                    width={400}
+                    src="/images/lazarus/wm-node.webp"
+                    alt="Node.js 22"
+                    width={335}
                     height={160}
                     sizes="(max-width: 767px) 128px, 200px"
                   />
                 </AppLink>
                 <span
-                  key="rv"
+                  key="nextjs"
                   className="display-block RwLHhG_item"
                   style={{
                     "--drift-x": "5.1%",
@@ -366,15 +366,15 @@ export default function ProductsShipped() {
                 >
                   <Image
                     className="width-auto display-block object-fit-contain filter-logo RwLHhG_logo"
-                    src="/images/clients/rv.webp"
-                    alt="R+V logo"
-                    width={280}
+                    src="/images/lazarus/wm-nextjs.webp"
+                    alt="Next.js"
+                    width={233}
                     height={160}
                     sizes="(max-width: 767px) 128px, 200px"
                   />
                 </span>
                 <span
-                  key="scoutbee"
+                  key="claude"
                   className="display-block RwLHhG_item"
                   style={{
                     "--drift-x": "50.7%",
@@ -385,16 +385,16 @@ export default function ProductsShipped() {
                 >
                   <Image
                     className="width-auto display-block object-fit-contain filter-logo RwLHhG_logo"
-                    src="/images/clients/scoutbee.webp"
-                    alt="Scoutbee logo"
-                    width={400}
+                    src="/images/lazarus/wm-claude.webp"
+                    alt="Claude"
+                    width={230}
                     height={160}
                     sizes="(max-width: 767px) 128px, 200px"
                   />
                 </span>
                 <AppLink
-                  key="smartlegal"
-                  href="/case-study/smartlegal"
+                  key="webauthn"
+                  href="https://github.com/sylesh7/LAZARUS"
                   className="display-block RwLHhG_item"
                   style={{
                     "--drift-x": "6.9%",
@@ -405,16 +405,16 @@ export default function ProductsShipped() {
                 >
                   <Image
                     className="width-auto display-block object-fit-contain filter-logo RwLHhG_logo"
-                    src="/images/clients/smartlegal.webp"
-                    alt="SmartLegal logo"
-                    width={364}
+                    src="/images/lazarus/wm-webauthn.webp"
+                    alt="WebAuthn"
+                    width={337}
                     height={160}
                     sizes="(max-width: 767px) 128px, 200px"
                   />
                 </AppLink>
                 <AppLink
-                  key="unicredit"
-                  href="/case-study/unicredit"
+                  key="fastify"
+                  href="https://github.com/sylesh7/LAZARUS"
                   className="display-block RwLHhG_item"
                   style={{
                     "--drift-x": "51.8%",
@@ -425,15 +425,15 @@ export default function ProductsShipped() {
                 >
                   <Image
                     className="width-auto display-block object-fit-contain filter-logo RwLHhG_logo"
-                    src="/images/clients/unicredit.webp"
-                    alt="UniCredit logo"
-                    width={280}
+                    src="/images/lazarus/wm-fastify.webp"
+                    alt="Fastify"
+                    width={235}
                     height={160}
                     sizes="(max-width: 767px) 128px, 200px"
                   />
                 </AppLink>
                 <span
-                  key="wefox"
+                  key="vitest"
                   className="display-block RwLHhG_item"
                   style={{
                     "--drift-x": "3.1%",
@@ -444,15 +444,15 @@ export default function ProductsShipped() {
                 >
                   <Image
                     className="width-auto display-block object-fit-contain filter-logo RwLHhG_logo"
-                    src="/images/clients/wefox.webp"
-                    alt="Wefox logo"
-                    width={240}
+                    src="/images/lazarus/wm-vitest.webp"
+                    alt="Vitest"
+                    width={204}
                     height={160}
                     sizes="(max-width: 767px) 128px, 200px"
                   />
                 </span>
                 <span
-                  key="zalando"
+                  key="sha3"
                   className="display-block RwLHhG_item"
                   style={{
                     "--drift-x": "54.2%",
@@ -463,9 +463,9 @@ export default function ProductsShipped() {
                 >
                   <Image
                     className="width-auto display-block object-fit-contain filter-logo RwLHhG_logo"
-                    src="/images/clients/zalando.webp"
-                    alt="Zalando logo"
-                    width={280}
+                    src="/images/lazarus/wm-sha3.webp"
+                    alt="SHA3-256"
+                    width={319}
                     height={160}
                     sizes="(max-width: 767px) 128px, 200px"
                   />

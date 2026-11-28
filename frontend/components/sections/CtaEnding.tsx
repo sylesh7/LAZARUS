@@ -3,12 +3,12 @@ import { CtaBanner } from "@/components/client";
 export default function CtaEnding() {
   return (
     <CtaBanner
-      title="Your working prototype is 7 days away."
-      description="It needs a working prototype in 7 days. That's what we deliver."
-      ctaLabel="Learn More"
+      title="Stop the host. The agent comes back."
+      description="Same wallet funds, same memory, a new host, and a transaction for every step."
+      ctaLabel="View source"
       lines={[
-        { lines: ["Bring us the idea.", "We bring the team."] },
-        { lines: ["Start this week.", "Skip the planning phase."] },
+        { lines: ["Kill the holder.", "A backup takes over."] },
+        { lines: ["Same wallet.", "Same memory."] },
       ]}
       tunnel={true}
     />

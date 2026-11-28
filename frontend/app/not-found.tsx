@@ -37,9 +37,9 @@ export default function NotFound() {
         </div>
       </section>
       <CtaBanner
-        title="Looking for something specific?"
-        description="Book a short call and tell us what you're working on. We'll point you in the right direction."
-        ctaLabel="Book a Call"
+        title="Looking for a proof?"
+        description="Every claim on this site points to a transaction or a file in the repository."
+        ctaLabel="View source"
       />
     </main>
   );

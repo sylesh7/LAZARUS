@@ -9,10 +9,10 @@ export default function Header() {
           languages: { en: "English", de: "Deutsch" },
         },
         ratingBadge: {
-          href: "https://clutch.co/profile/bonanza-studios#highlights",
-          label: "Rated 4.9 out of 5 on Clutch from 28 reviews",
-          score: "4.9",
-          count: "28 reviews",
+          href: "https://github.com/sylesh7/LAZARUS",
+          label: "Five hosts per agent; any three approve a takeover",
+          score: "5",
+          count: "hosts per agent",
         },
       }}
     />

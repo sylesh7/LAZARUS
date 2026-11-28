@@ -3,19 +3,18 @@ import { Hero } from "@/components/client";
 export default function HeroSection() {
   return (
     <Hero
-      title={["The product", "design studio that builds"]}
-      accent="AI-native products."
+      title={["The continuity", "protocol for AI agents that"]}
+      accent="survive their host."
       statements={[
-        { lines: ["In mid-2023 we went all-in on AI.", "Today it pays off."] },
+        { lines: ["When a host dies,", "the agent comes back on another."] },
         {
-          lines: [
-            "What took 18 months now takes 90 days.",
-            "A working prototype in 7.",
-          ],
+          lines: ["Its wallet key is split 3-of-5.", "Never whole at rest."],
         },
-        { lines: ["Your design department", "and your sparring partner."] },
         {
-          lines: ["A lean senior team.", "A huge network of talent."],
+          lines: ["Every takeover needs three", "ML-DSA-87 host signatures."],
+        },
+        {
+          lines: ["Settled on lazarus-1,", "a QoreChain qledger-v1 rollup."],
           muted: true,
         },
       ]}

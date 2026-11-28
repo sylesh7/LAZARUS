@@ -6,18 +6,18 @@ export default function Initiative() {
       <div className="container">
         <div className="row-layout mb-64 absj9q_root text-align-center align-items-center mx-auto">
           <h2 className="absj9q_title">
-            Your next big initiative{" "}
+            A dead host is noticed{" "}
             <span className="text-color-secondary display-block">
-              doesn’t need another planning phase.
+              within one lease.
             </span>
           </h2>
         </div>
         <Counters
           labels={{
-            plan: "Days in another planning phase",
-            live: "Days to a live product",
+            plan: "Blocks in a steady lease (about 60 s)",
+            live: "Blocks in a demo lease (about 20 s)",
           }}
-          days={{ plan: 548, live: 90 }}
+          days={{ plan: 45, live: 15 }}
         />
       </div>
     </section>
