@@ -99,6 +99,7 @@ export class Supervisor {
     }
     this.holder ??= new HolderRunner({ agentId: this.agentId, ...this.d });
     await this.holder.ensureStarted(o);
+    await this.holder.applyOwnerActions(o);
     this.holder.kick(o.lease.paused);
   }
 

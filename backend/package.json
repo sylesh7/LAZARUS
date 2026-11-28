@@ -35,7 +35,9 @@
     "pay": "tsx scripts/pay.ts",
     "watchtower": "pnpm --filter @lazarus/watchtower start",
     "attack:bad-batch": "tsx scripts/bad-batch.ts",
-    "attack:clone": "tsx scripts/rogue-clone.ts --role HOST_E"
+    "attack:clone": "tsx scripts/rogue-clone.ts --role HOST_E",
+    "owner": "tsx scripts/owner-action.ts",
+    "owner:audit": "tsx scripts/owner-audit.ts"
   },
   "dependencies": {
     "@cosmjs/stargate": "0.39.0",

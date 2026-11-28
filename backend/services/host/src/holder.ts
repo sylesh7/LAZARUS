@@ -13,6 +13,10 @@ import type { AgentObservation } from "@lazarus/core/observe";
 import { kemKeyOf, openShare } from "@lazarus/core/seal";
 import { walletAccountId } from "@lazarus/core/shards";
 import { L2Key, postBytes } from "@lazarus/core/wallet";
+import { ACTION, decForget, decRewind, decWithdraw, encodePost as enc } from "@lazarus/core/codec";
+import { forgetRoots, surgery } from "@lazarus/core/taint";
+import { pendingOwnerActions } from "@lazarus/core/owner";
+import { MemoryGraph } from "@lazarus/core/memory";
 import { sendNative, type Msg } from "@lazarus/core/native";
 import { eqHex, bytes, wipe } from "@lazarus/core/bytes";
 import { postRollupDataMsg } from "@qorechain/rdk";
@@ -180,6 +184,63 @@ export class HolderRunner {
       .catch((e) => this.d.log("step-error", { agentId: this.d.agentId, error: String(e?.message ?? e) }))
       .finally(() => (this.stepping = false));
   }
+
+  /**
+   * Apply pending owner actions in nonce order.
+   *
+   * The SURGERY post is the acknowledgement: `pendingOwnerActions` filters on
+   * it, so an action is applied at most once however often the holder restarts
+   * or the agent changes hands. For WITHDRAW the ack is posted BEFORE the money
+   * moves — a crash between the two loses the withdrawal, which is recoverable;
+   * the other order could pay twice, which is not.
+   */
+  async applyOwnerActions(o: AgentObservation): Promise<void> {
+    if (!this.runtime || this.stepping) return;
+    const pending = pendingOwnerActions(o, this.d.feed.postsOf(this.d.agentId)).sort((a, b) => Number(a.nonce - b.nonce));
+    for (const a of pending) {
+      const from = this.lastCheckpointId ?? ZERO32;
+      if (a.action === ACTION.WITHDRAW) {
+        const { recipient, amountUqor } = decWithdraw(a.params);
+        await postBytes(
+          this.d.me,
+          enc("SURGERY", { agentId: this.d.agentId, epoch: this.epoch, actionDigest: a.digest, fromCheckpoint: from, newCheckpoint: from, removed: [] }),
+        );
+        this.d.mirror.catchUp();
+        const { nonce, balance } = this.d.mirror.account(this.wallet!.accountId);
+        const amount = amountUqor > balance ? balance : amountUqor;
+        const r = await postBytes(this.d.me, this.wallet!.withdraw(nonce, recipient, amount));
+        this.d.log("owner-withdraw", { agentId: this.d.agentId, recipient, amount, tx: r.transactionHash });
+        continue;
+      }
+      const roots = a.action === ACTION.REWIND ? decRewind(a.params) : forgetRoots(this.runtime.state.nodes, decForget(a.params));
+      const res = surgery(this.runtime.state, roots);
+      this.runtime.state = res.state;
+      this.runtime.graph = MemoryGraph.from(res.state.nodes);
+      if (a.action === ACTION.FORGET) await this.rotateMemoryKey(o); // Phase 29
+      await this.checkpoint();
+      await postBytes(
+        this.d.me,
+        enc("SURGERY", {
+          agentId: this.d.agentId,
+          epoch: this.epoch,
+          actionDigest: a.digest,
+          fromCheckpoint: from,
+          newCheckpoint: this.lastCheckpointId ?? ZERO32,
+          removed: res.removed,
+        }),
+      );
+      if (a.action === ACTION.FORGET) await this.shredMemEpoch(decForget(a.params)); // Phase 29
+      this.d.log(a.action === ACTION.REWIND ? "surgical-rewind" : "forget", {
+        agentId: this.d.agentId,
+        removed: res.removed.length,
+        nonce: a.nonce,
+      });
+    }
+  }
+
+  /** Phase 29 fills these in. */
+  async rotateMemoryKey(_o: AgentObservation): Promise<void> {}
+  async shredMemEpoch(_mem: bigint): Promise<void> {}
 
   async checkpoint(): Promise<void> {
     if (!this.runtime || !this.ek) return;

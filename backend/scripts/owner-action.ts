@@ -1,52 +1,83 @@
 /**
- * `pnpm owner:action --name <agent> --action pause|resume` — post a signed
- * OWNER_ACTION to the inbox. The owner's ML-DSA-87 key signs the dOa digest;
- * every host verifies it against the on-chain ownerPubkey (see observe.ts).
+ * `pnpm owner --action rewind|forget|withdraw|pause|resume [...]` — post a
+ * signed OWNER_ACTION. The owner's ML-DSA-87 key signs the `dOa` digest and
+ * every host verifies it against the on-chain `ownerPubkey`; the post itself is
+ * paid for by OPERATOR, so the owner key never needs gas.
  *
- * PAUSE is the designed way to retire an agent: the holder stops heartbeating
- * and stops stepping the runtime, and backups do not take over a paused agent,
- * so a paused agent costs nothing in gas.
+ *   pnpm owner --action rewind  --sources 0x<nodeId>[,0x…]
+ *   pnpm owner --action forget  --mem 2
+ *   pnpm owner --action withdraw --to qor1… --amount 1.5
+ *   pnpm owner --action pause|resume
+ *
+ * `--name <agent>` or `--agent 0x…` picks the subject; the default is the
+ * newest recorded agent.
+ *
+ * PAUSE and RESUME are lease state read by `observe`, so no SURGERY ack
+ * follows them; the other three are work the holder does exactly once.
  */
-import { account } from "@lazarus/core/env";
-import { ACTION, agentIdFor, dOa, encodePost } from "@lazarus/core/codec";
-import { domain } from "@lazarus/core/control";
-import { signDigest } from "@lazarus/core/pq";
-import { InboxFeed } from "@lazarus/core/feed";
-import { postBytes } from "@lazarus/core/wallet";
-import { listAgents } from "@lazarus/core/genesis";
-import { evidence } from "@lazarus/core/log";
 import type { Hex } from "viem";
+import { account } from "@lazarus/core/env";
+import { listAgents } from "@lazarus/core/genesis";
+import { observe } from "@lazarus/core/observe";
+import { InboxFeed } from "@lazarus/core/feed";
+import { ACTION, agentIdFor, encForget, encRewind, encWithdraw } from "@lazarus/core/codec";
+import { nextOwnerNonce, ownerActionDigest, ownerActionPost } from "@lazarus/core/owner";
+import { signDigest } from "@lazarus/core/pq";
+import { postBytes } from "@lazarus/core/wallet";
+import { makeRest } from "@lazarus/core/rest";
+import { evidence } from "@lazarus/core/log";
 
 const arg = (k: string) => {
   const i = process.argv.indexOf(`--${k}`);
   return i > 0 ? process.argv[i + 1] : undefined;
 };
-
 const owner = await account("OWNER");
-const name = arg("name");
-const which = (arg("action") ?? "").toLowerCase();
-if (!name || !["pause", "resume"].includes(which)) {
-  console.error("usage: pnpm owner:action --name researcher-1 --action pause|resume");
+const kind = (arg("action") ?? "").toLowerCase() as "rewind" | "forget" | "withdraw" | "pause" | "resume";
+const action = { rewind: ACTION.REWIND, forget: ACTION.FORGET, withdraw: ACTION.WITHDRAW, pause: ACTION.PAUSE, resume: ACTION.RESUME }[kind];
+if (!action) {
+  console.error("usage: pnpm owner --action rewind|forget|withdraw|pause|resume [--name <agent>] [--sources 0x…] [--mem N] [--to addr --amount QOR]");
   console.error(`agents: ${listAgents().map((a) => a.name).join(", ")}`);
   process.exit(1);
 }
-const agentId = agentIdFor(name, owner.pqc.publicKey) as Hex;
-if (!listAgents().some((a) => a.agentId === agentId)) {
-  console.error(`no agent named ${name} (id would be ${agentId})`);
+
+const byName = arg("name");
+const agentId = (arg("agent") ??
+  (byName ? agentIdFor(byName, owner.pqc.publicKey) : listAgents().at(-1)?.agentId)) as Hex | undefined;
+if (!agentId) {
+  console.error("no agent recorded; pass --agent or --name");
+  process.exit(1);
+}
+const rec = listAgents().find((a) => a.agentId.toLowerCase() === agentId.toLowerCase());
+if (!rec) {
+  console.error(`no agent ${byName ?? agentId} recorded (id would be ${agentId})`);
   process.exit(1);
 }
 
-// Nonce must strictly increase: hosts ignore a replayed or stale one.
-const feed = new InboxFeed(undefined, "owner-action");
+const feed = new InboxFeed(undefined, "cli");
 await feed.sync();
-let last = 0n;
-for (const e of feed.postsOf(agentId)) {
-  if (e.post?.kind === "OWNER_ACTION" && e.post.body.nonce > last) last = e.post.body.nonce as bigint;
+const o = await observe(feed, agentId, BigInt(await makeRest().getLatestHeight()));
+
+const params: Hex =
+  kind === "rewind"
+    ? encRewind(
+        (arg("sources") ?? "")
+          .split(",")
+          .map((x) => x.trim())
+          .filter(Boolean) as Hex[],
+      )
+    : kind === "forget"
+      ? encForget(BigInt(arg("mem") ?? "0"))
+      : kind === "withdraw"
+        ? encWithdraw(arg("to") ?? owner.cosmos, BigInt(Math.round(Number(arg("amount") ?? "1") * 1e6)))
+        : "0x";
+
+if (kind === "rewind" && params === encRewind([])) {
+  console.error("--sources is empty: a rewind with no roots removes nothing. Run pnpm owner:audit to find the node id.");
+  process.exit(1);
 }
-const nonce = last + 1n;
-const action = which === "pause" ? ACTION.PAUSE : ACTION.RESUME;
-const params = "0x" as Hex;
-const ownerSig = signDigest(owner.pqc.secretKey, dOa(domain(), { agentId, action, nonce, params }));
-const r = await postBytes(owner, encodePost("OWNER_ACTION", { agentId, action: BigInt(action), nonce, params, ownerSig }));
-evidence("owner-action", r.transactionHash, { agent: name, agentId, action: which, nonce: nonce.toString() });
-console.log(`${which} ${name} (nonce ${nonce}) posted: ${r.transactionHash}`);
+
+const nonce = nextOwnerNonce(o);
+const sig = signDigest(owner.pqc.secretKey, ownerActionDigest(agentId, action, nonce, params));
+const r = await postBytes(await account("OPERATOR"), ownerActionPost(agentId, action, nonce, params, sig));
+evidence(`owner-${kind}`, r.transactionHash, { agent: rec.name, agentId, nonce: nonce.toString(), params });
+console.log(`${kind} on ${rec.name} (nonce ${nonce}) posted: ${r.transactionHash}`);

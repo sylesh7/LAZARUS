@@ -12,7 +12,7 @@ Two things live here:
 | | |
 |---|---|
 | **Last green gate** | **`pnpm gate 25` GREEN** ✅ — all 37 checks of P0–P25 pass. **AN AGENT WAS KILLED AND CAME BACK: takeover 66.1 s, task resumed 99.5 s.** |
-| **Next phase** | **Phase 28** — Surgical Rewind (`LAZARUS-Backend.md` line 7079). P26 and P27 code is in and the watchtower runs both watches live; only their **paid demos** are pending (see below). |
+| **Next phase** | **Phase 29** — Forget, memory-epoch shredding (`LAZARUS-Backend.md` line 7364). P26–P28 code is in; their **live demos** all wait on host gas (see Blocked). |
 | **⛔ Blocked (money)** | Live **value transfers are being refused by the harness classifier**, so three things cannot run: the **host top-ups** (hosts are at 0.006–0.07 QOR — below gas), the **P26 fraud demo** (ATTACKER bonds 1,000 QOR) and the **P27 clone demo**. Everything that does not spend is being built and tested regardless. Grant `Bash(pnpm pay:*)` / `Bash(pnpm attack:*)` or run them by hand to unblock. |
 | **Agents** | `researcher-1` + `researcher-2` (demo, 20 s lease) and `researcher-3` (steady). **14 resurrections recorded** in `~/.lazarus/state/metrics/resurrections.ndjson`. **All hosts are stopped** since 28 Nov 16:15 UTC — see Burn. |
 | **LLM** | **GPT via OpenAI**, `gpt-5.4-mini`. Verified live: 111 in / 53 out tokens, ~$0.000134 per call ⇒ ~75,000 calls per $10. |
@@ -633,3 +633,27 @@ The backup side of ICD §6.5 rules 4–6, as one module that never throws out of
 **Live, no money spent — and this is the useful half:** the watch swept the whole inbox (**1,728 entries, 198 verified heartbeats**) and found **zero** conflicting `(agent, host, epoch, seq)` groups. Across 14 resurrections, five hosts and three agents, no honest host has ever equivocated. That is the false-positive test for a watch whose only action is to take someone's money, and it passes.
 
 **What is pending:** `pnpm attack:clone` and therefore `p27-clone-slashed`. It needs ~0.25 QOR of gas in the rogue host for two posts; HOST_E currently holds 0.022.
+
+---
+
+### 🟡 Phase 28 — Surgical Rewind · 28 Nov 2026 · code in, unit GREEN, **live rewind pending host gas**
+
+| File | What it is |
+|---|---|
+| `packages/core/src/taint.ts` | `descendants` (closure over **child** edges), `surgery` (remove the closure, add the removed source's page to the task's skip list, regenerate the report if it was removed) and `forgetRoots` (P29) |
+| `packages/core/src/owner.ts` | `nextOwnerNonce`, `ownerActionDigest`, `ownerActionPost`, and `pendingOwnerActions` — the SURGERY post is the acknowledgement, so an action is applied **at most once** however often the holder restarts or the agent changes hands |
+| `services/host/src/holder.ts` | `applyOwnerActions` — REWIND/FORGET do surgery → rebuild the graph → re-checkpoint → post SURGERY; WITHDRAW posts its ack **before** the money moves. Plus the two P29 stubs (`rotateMemoryKey`, `shredMemEpoch`) |
+| `services/host/src/supervisor.ts` | calls it between `ensureStarted` and `kick` |
+| `scripts/owner-action.ts` | rewritten as the full owner CLI: rewind / forget / withdraw / pause / resume. The owner's ML-DSA-87 key signs; **OPERATOR pays the gas**, so the owner key never needs a balance |
+| `scripts/owner-audit.ts` | the owner decrypts the latest checkpoint itself (it is a MEMKEY recipient) and prints every node with its flags — this is how you find the id to rewind |
+| `packages/core/test/taint.test.ts` | the doc's four cases plus two invariants of ours |
+| `gates/checks/p28.ts` | `p28-taint-unit` (unit) + `p28-rewind-live` (read) |
+
+**Two invariants added to the unit test, because `surgery` is the one place that can corrupt a graph:**
+
+1. **No orphans.** Every kept node's parents are kept too. If the closure were ever computed over *parent* edges instead of child edges, surgery would leave a node whose parent is gone — and the next host to restore that checkpoint would throw `parent … missing` and be unable to start the agent at all. That is exactly the **D17** failure, which cost 100 s of a healthy-looking agent doing nothing, so it is worth a test that fails loudly instead.
+2. **Idempotence.** Applying the same rewind twice removes nothing the second time and leaves the skip list alone. The nonce + SURGERY ack should prevent a replay, but surgery itself should not care.
+
+**Gate deviation:** the doc audits `listAgents().at(-1)`. The gate now finds whichever agent actually has a SURGERY post with removals, then asserts against the **owner-decrypted** checkpoint that (a) every id the SURGERY post claims to have removed is really gone, (b) no node still carries `flags: ["suspicious"]`, (c) the skip list is non-empty so the removed page can never be bought again, and (d) the surviving nodes still form a graph — no kept node lost a parent. The doc checks only (b) and `skip.includes(4)`; (a) is the one that would catch a holder that posts a SURGERY record without actually doing the surgery.
+
+**Pending:** the live rewind needs a running holder with gas (SURGERY + CHECKPOINT ≈ 0.2 QOR) and the hosts are at ~0.03 QOR. The owner action itself is already payable — OPERATOR funds that post.
