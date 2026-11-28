@@ -170,3 +170,23 @@ export async function simulateNative(acc: UnifiedAccount, messages: Msg[]): Prom
   if (!r.ok || !j.gas_info) return { ok: false, error: j.message ?? `HTTP ${r.status}` };
   return { ok: true, gasUsed: Number(j.gas_info.gas_used) };
 }
+
+/** The inbox sequences a tx produced (rdk_data_posted events), waiting for the indexer. */
+export async function postedSequences(txHash: string, rollupId: string, timeoutMs = 30_000): Promise<bigint[]> {
+  const until = Date.now() + timeoutMs;
+  while (Date.now() < until) {
+    const { status, body } = await getJson<any>(`${NET.rest}/cosmos/tx/v1beta1/txs/${txHash}`);
+    if (status === 200) {
+      const out: bigint[] = [];
+      for (const ev of body?.tx_response?.events ?? []) {
+        if (ev.type !== "rdk_data_posted") continue;
+        const a: Record<string, string> = {};
+        for (const at of ev.attributes ?? []) a[at.key] = at.value;
+        if (a.rollup_id === rollupId && a.sequence) out.push(BigInt(a.sequence));
+      }
+      if (out.length) return out;
+    }
+    await new Promise((r) => setTimeout(r, 1500));
+  }
+  throw new Error(`no rdk_data_posted sequence for ${txHash}`);
+}

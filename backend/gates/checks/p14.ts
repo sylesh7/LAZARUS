@@ -40,9 +40,20 @@ export const checks: Check[] = [
       ctx.log(`test wallet ${m.account(w.accountId).balance} (nonce ${m.account(w.accountId).nonce}); provider ${m.account(p.accountId).balance}`);
       return { deposit: d.transactionHash, transfer: t.transactionHash, provider: p.accountId };
     },
+    /**
+     * D9: the doc's verify asserted `provider L2 balance >= 500_000`, which
+     * Phase 17 then PERMANENTLY breaks by withdrawing 300_000 of it. Because
+     * gates are cumulative, that would turn every gate from 17 to 34 red for
+     * good. Assert monotone, immutable facts instead: an account's nonce only
+     * ever increases, so a nonce >= 1 on the test wallet proves the transfer
+     * executed, no matter what is spent afterwards.
+     */
     verify: async () => {
+      const w = testWallet();
       const p = providerL2();
-      await waitMirror((x) => x.account(p.accountId).balance >= 500_000n);
+      const m = await waitMirror((x) => x.account(w.accountId).nonce >= 1n);
+      const prov = m.account(p.accountId);
+      if (prov.balance === 0n && prov.nonce === 0n) throw new Error("provider L2 account never received the transfer");
     },
   },
 ];

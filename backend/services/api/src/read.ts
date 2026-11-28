@@ -1,0 +1,262 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import type { FastifyInstance } from "fastify";
+import { keccak256, type Hex } from "viem";
+import { EVIDENCE_FILE, HOST_ROLES, NET, ROLLUP_ID, account, stateDir } from "@lazarus/core/env";
+import { controlAddress, read } from "@lazarus/core/control";
+import { listAgents } from "@lazarus/core/genesis";
+import { observe } from "@lazarus/core/observe";
+import { rankOf } from "@lazarus/core/lease";
+import { Mirror } from "@lazarus/core/mirror";
+import { makeRest } from "@lazarus/core/rest";
+import { receiptFor, verifyReceipt } from "@lazarus/core/receipts";
+import { loadPeers } from "@lazarus/core/peers";
+import { findMemKey, openCheckpointBlob } from "@lazarus/core/vault";
+import { sealKeysOf } from "@lazarus/core/seal";
+import type { InboxFeed } from "@lazarus/core/feed";
+import { roleOf } from "./roles.js";
+import { reportFile } from "./reports.js";
+import type { AgentDetail, AgentSummary, TimelineItem } from "./types.js";
+
+async function hostStatus(role: string): Promise<any | undefined> {
+  const p = (loadPeers() as any)[role];
+  try {
+    return await fetch(`${p.url}/status`, {
+      headers: { "x-lazarus-token": process.env.LZ_PEER_TOKEN ?? "" },
+      signal: AbortSignal.timeout(2_000),
+    }).then((r) => r.json());
+  } catch {
+    return undefined;
+  }
+}
+
+/** All batches 0..n-1 (getBatch throws past the last index). */
+export async function listBatches(rest: ReturnType<typeof makeRest>, rollupId: string, startIndex = 0) {
+  const out: any[] = [];
+  for (let i = startIndex; ; i++) {
+    try {
+      out.push(await rest.getBatch(rollupId, i));
+    } catch {
+      return out;
+    }
+  }
+}
+
+export async function summarize(feed: InboxFeed, mirror: Mirror, agentId: Hex): Promise<AgentDetail> {
+  const tip = BigInt(await makeRest().getLatestHeight());
+  const o = await observe(feed, agentId, tip);
+  const rec = listAgents().find((a) => a.agentId === agentId);
+  mirror.catchUp();
+  const posts = feed.postsOf(agentId);
+  const lastHb = o.hbs.filter((h) => h.verified && h.epoch === o.view.epoch).at(-1);
+  const lastCk = posts.filter((e) => e.post?.kind === "CHECKPOINT").at(-1);
+  const hosts: AgentDetail["hosts"] = [];
+  for (const r of HOST_ROLES) {
+    const a = await account(r);
+    const st = await hostStatus(r);
+    const sup = st?.supervisors?.find((s: any) => s.agentId === agentId);
+    hosts.push({
+      role: r,
+      evm: a.evm.toLowerCase(),
+      state: (st ? (sup?.state ?? "BACKUP") : "DOWN") as any,
+      bond: (await read<bigint>("bondOf", [agentId, a.evm])).toString(),
+      slashed: o.slashed.has(a.evm.toLowerCase()),
+      rank: rankOf(o.view, a.evm as Hex),
+    });
+  }
+  const resurrections = await Promise.all(
+    posts
+      .filter((e) => e.post?.kind === "RESURRECTION")
+      .map(async (e) => ({
+        newEpoch: String(e.post!.body.newEpoch),
+        oldHost: await roleOf(e.post!.body.oldHost),
+        newHost: await roleOf(e.post!.body.newHost),
+        takeoverTx: e.post!.body.takeoverTx,
+        height: e.height.toString(),
+      })),
+  );
+  return {
+    agentId,
+    name: rec?.name ?? agentId.slice(0, 10),
+    profile: (rec?.profile ?? "demo") as any,
+    epoch: o.view.epoch.toString(),
+    holderRole: await roleOf(o.view.holder),
+    alive: o.lease.alive,
+    paused: o.lease.paused,
+    leaseUntil: o.lease.leaseUntil.toString(),
+    tip: tip.toString(),
+    walletBalance: mirror.account(o.view.wallet).balance.toString(),
+    step: lastCk ? Number(lastCk.post!.body.taskStep) : 0,
+    done: false, // filled in by /v1/agents/:id from the decrypted checkpoint
+    hosts,
+    wallet: o.view.wallet,
+    threshold: o.view.threshold,
+    leaseBlocks: o.view.leaseBlocks.toString(),
+    graceBlocks: o.view.graceBlocks.toString(),
+    lastHeartbeat: lastHb
+      ? { seq: lastHb.seq.toString(), height: lastHb.height.toString(), host: await roleOf(lastHb.host) }
+      : undefined,
+    lastCheckpoint: lastCk
+      ? {
+          id: keccak256(lastCk.payload),
+          seq: String(lastCk.post!.body.seq),
+          step: Number(lastCk.post!.body.taskStep),
+          height: lastCk.height.toString(),
+        }
+      : undefined,
+    resurrections,
+    suspicious: [],
+  };
+}
+
+/**
+ * The agent's memory as the OWNER can read it: fetch the checkpoint blob from
+ * any host and decrypt it with the owner's own memory-epoch key. The API never
+ * asks a host what the agent remembers — it reads the ciphertext and opens it
+ * itself, which is the only version worth showing anyone.
+ */
+export async function memoryOf(feed: InboxFeed, agentId: Hex) {
+  const ck = feed.postsOf(agentId).filter((e) => e.post?.kind === "CHECKPOINT").at(-1);
+  if (!ck) return { nodes: [] as any[] };
+  const b = ck.post!.body;
+  let blob: Uint8Array | undefined;
+  for (const p of Object.values(loadPeers())) {
+    const r = await fetch(`${(p as any).url}/blobs/${b.blobCommit}`, {
+      headers: { "x-lazarus-token": process.env.LZ_PEER_TOKEN ?? "" },
+      signal: AbortSignal.timeout(3_000),
+    }).catch(() => undefined);
+    if (r?.ok) {
+      blob = new Uint8Array(await r.arrayBuffer());
+      break;
+    }
+  }
+  if (!blob) return { error: "blob unavailable", nodes: [] as any[] };
+  const ek = findMemKey(feed, agentId, b.memEpoch, sealKeysOf("OWNER"));
+  if (!ek) return { error: "owner cannot open this memory epoch (forgotten?)", nodes: [] as any[] };
+  const snap = openCheckpointBlob<any>(blob, ek);
+  return {
+    checkpointId: keccak256(ck.payload),
+    epoch: String(b.epoch),
+    memEpoch: String(b.memEpoch),
+    step: snap.runtime.step,
+    done: snap.runtime.done,
+    skip: snap.runtime.task.skip ?? [],
+    nodes: snap.runtime.nodes.map((n: any) => ({
+      id: n.id,
+      kind: n.kind,
+      parents: n.parents,
+      preview: String(n.content).slice(0, 140),
+      flags: n.flags ?? [],
+      mem: n.mem,
+      step: n.step,
+    })),
+  };
+}
+
+export function readRoutes(app: FastifyInstance, feed: InboxFeed) {
+  const mirror = new Mirror(feed);
+  app.get("/v1/config", async () => ({
+    chainId: NET.chainId,
+    evmChainId: NET.evmChainId,
+    rollupId: ROLLUP_ID,
+    control: controlAddress(),
+    explorer: NET.explorer,
+    hosts: await Promise.all(
+      HOST_ROLES.map(async (r) => {
+        const a = await account(r);
+        return { role: r, evm: a.evm.toLowerCase(), qor: a.cosmos, url: (loadPeers() as any)[r].url };
+      }),
+    ),
+  }));
+
+  app.get("/v1/agents", async () => {
+    await feed.sync();
+    const out: AgentSummary[] = [];
+    for (const a of listAgents()) out.push(await summarize(feed, mirror, a.agentId));
+    return out;
+  });
+
+  app.get<{ Params: { id: Hex } }>("/v1/agents/:id", async (req) => {
+    await feed.sync();
+    const d = await summarize(feed, mirror, req.params.id);
+    const mem = await memoryOf(feed, req.params.id);
+    d.suspicious = (mem.nodes ?? []).filter((n: any) => n.flags.includes("suspicious")).map((n: any) => ({ nodeId: n.id, preview: n.preview }));
+    d.done = (mem as any).done ?? false;
+    return d;
+  });
+
+  app.get<{ Params: { id: Hex } }>("/v1/agents/:id/memory", async (req) => {
+    await feed.sync();
+    return memoryOf(feed, req.params.id);
+  });
+
+  app.get<{ Params: { id: Hex }; Querystring: { limit?: string } }>("/v1/agents/:id/timeline", async (req) => {
+    await feed.sync();
+    const lim = Number(req.query.limit ?? 100);
+    const items: TimelineItem[] = [];
+    for (const e of feed.postsOf(req.params.id).slice(-lim).reverse()) {
+      items.push({
+        seq: e.seq.toString(),
+        height: e.height.toString(),
+        kind: e.post!.kind,
+        posterRole: await roleOf(e.poster),
+        summary:
+          e.post!.kind === "HEARTBEAT"
+            ? `epoch ${e.post!.body.epoch} seq ${e.post!.body.seq}`
+            : e.post!.kind === "CHECKPOINT"
+              ? `step ${e.post!.body.taskStep}, ${e.post!.body.nodeCount} memories`
+              : e.post!.kind,
+        blockUrl: `${NET.explorer}/block/${e.height}`,
+      });
+    }
+    return items;
+  });
+
+  app.get("/v1/batches", async () => {
+    const list = await listBatches(makeRest(), ROLLUP_ID);
+    return list.map((b) => ({
+      index: b.batchIndex,
+      status: b.status,
+      inboxStart: b.inboxStart,
+      inboxEnd: b.inboxEnd,
+      stateRoot: b.stateRoot,
+      withdrawalsRoot: b.withdrawalsRoot,
+    }));
+  });
+
+  app.get<{ Params: { batch: string } }>("/v1/receipts/:batch", async (req) => {
+    const receipt = await receiptFor(Number(req.params.batch));
+    return { receipt, verification: await verifyReceipt(receipt) };
+  });
+
+  app.post<{ Body: { receipt: any } }>("/v1/receipts/verify", async (req) => verifyReceipt(req.body.receipt));
+
+  app.get("/v1/metrics", async () => {
+    const f = join(stateDir("metrics"), "resurrections.ndjson");
+    const res = existsSync(f)
+      ? readFileSync(f, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l))
+      : [];
+    const t = join(stateDir("metrics"), "resurrection-timing.ndjson");
+    const timing = existsSync(t)
+      ? readFileSync(t, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l))
+      : [];
+    const g = join(stateDir("gates"), "p25-resurrection.json"); // saved by the gate runner (Phase 0)
+    return {
+      resurrections: res,
+      timing,
+      liveResurrectionGate: existsSync(g) ? JSON.parse(readFileSync(g, "utf8")) : null,
+    };
+  });
+
+  app.get<{ Params: { hash: string } }>("/v1/reports/:hash", async (req, reply) => {
+    const f = reportFile(req.params.hash);
+    if (!/^0x[0-9a-f]{64}$/i.test(req.params.hash) || !existsSync(f)) return reply.code(404).send({ error: "no such report" });
+    return JSON.parse(readFileSync(f, "utf8"));
+  });
+
+  app.get("/v1/evidence", async () =>
+    existsSync(EVIDENCE_FILE)
+      ? readFileSync(EVIDENCE_FILE, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l))
+      : [],
+  );
+}
