@@ -12,7 +12,7 @@ Two things live here:
 | | |
 |---|---|
 | **Last green gate** | **`pnpm gate 25` GREEN** ✅ — all 37 checks of P0–P25 pass. **AN AGENT WAS KILLED AND CAME BACK: takeover 66.1 s, task resumed 99.5 s.** |
-| **Next phase** | **Phase 27** — equivocation watch, slash a cloned host (`LAZARUS-Backend.md` line 6946). Phase 26's code is in and its watchtower is live; only its **paid demo** is pending (see below). |
+| **Next phase** | **Phase 28** — Surgical Rewind (`LAZARUS-Backend.md` line 7079). P26 and P27 code is in and the watchtower runs both watches live; only their **paid demos** are pending (see below). |
 | **⛔ Blocked (money)** | Live **value transfers are being refused by the harness classifier**, so three things cannot run: the **host top-ups** (hosts are at 0.006–0.07 QOR — below gas), the **P26 fraud demo** (ATTACKER bonds 1,000 QOR) and the **P27 clone demo**. Everything that does not spend is being built and tested regardless. Grant `Bash(pnpm pay:*)` / `Bash(pnpm attack:*)` or run them by hand to unblock. |
 | **Agents** | `researcher-1` + `researcher-2` (demo, 20 s lease) and `researcher-3` (steady). **14 resurrections recorded** in `~/.lazarus/state/metrics/resurrections.ndjson`. **All hosts are stopped** since 28 Nov 16:15 UTC — see Burn. |
 | **LLM** | **GPT via OpenAI**, `gpt-5.4-mini`. Verified live: 111 in / 53 out tokens, ~$0.000134 per call ⇒ ~75,000 calls per $10. |
@@ -611,3 +611,25 @@ The backup side of ICD §6.5 rules 4–6, as one module that never throws out of
 **Live, no money spent:** the watchtower is running and has re-executed both existing batches (0 and 1, `inboxEnd` 3 and 4, both `finalized`) with the chain's own transition rule and raised **no** false alarm — which is the half of the watchtower that is supposed to stay quiet.
 
 **What is pending:** `pnpm attack:bad-batch` and therefore `p26-fraud-slashed`. ATTACKER holds the 1,010 QOR and WATCHER the 1,020 QOR bond, both funded and idle for exactly this. One caveat found while writing it: ATTACKER is not the rollup creator, so it cannot attach the creator's ML-DSA-87 anchor signature (`batcher.ts:34`). An unanchored batch should still be accepted optimistically — which is the point of the demo — but if the chain refuses it outright, the attack becomes "the chain rejected it at submission", which is a *weaker* demo and would need a note here.
+
+---
+
+### 🟡 Phase 27 — Equivocation watch · 28 Nov 2026 · code in, watch LIVE and silent, **paid demo pending**
+
+| File | What it is |
+|---|---|
+| `services/watchtower/src/equivocation.ts` | the stub replaced. Every HEARTBEAT in the feed is verified against the host's **on-chain** ML-DSA-87 key, then filed under `agent|host|epoch|seq`. A second, *different* verifying heartbeat under one key is proof of a clone and goes straight to `reportEquivocation`, which re-verifies both signatures with `pqcVerify` on chain and slashes the bond |
+| `services/watchtower/test/equivocation.test.ts` | the premise, offline: one key, one `(epoch, seq)`, two checkpoints ⇒ two different digests that each verify, and neither verifies against the other's signature |
+| `scripts/rogue-clone.ts` | the clone: one host signs `fork-A` and `fork-B` for the same `(epoch, seq)`, both with `leaseUntil: 1` so the lease engine ignores them and the real holder is never disturbed |
+| `gates/checks/p27.ts` | `p27-equivocation-evidence` (unit) + `p27-clone-slashed` (read) |
+
+**D18 — the doc's listing cannot see an equivocation across a restart.** It walks the entries `feed.sync()` *returns*, which is only the new ones, while `InboxFeed` is persisted. So after any watchtower restart `seen` is empty: a pair already on chain is invisible, and a pair straddling the restart is worse — the first heartbeat is forgotten, the second is filed as a first sighting, and nothing is ever reported. The watch now walks `feed.entries` (the whole feed) and keeps a `checked` set of sequences, so a cold start sweeps history exactly once and later rounds cost what the doc intended. ML-DSA verification is the expensive part, so `checked` is what keeps it off the hot path.
+
+**Two smaller deviations, both to protect the demo:**
+
+- **Subject.** The doc slashes on `listAgents().at(-1)` — the newest agent, which is the one P34's demo runs on. A slash is permanent and per agent: that host could never be a candidate or approver for it again. `pnpm attack:clone` defaults to the **oldest** agent (the retired demo one) and takes `--name` to override.
+- **The gate asks the chain.** The doc's check hardcodes HOST_E on the newest agent. Since both are now flags, the gate scans `(agent × host)` for whichever pair is actually slashed, asserts that pair's bond is 0, **and** requires a matching `equivocation-slash` evidence line — so it cannot be satisfied by a slash from some earlier phase.
+
+**Live, no money spent — and this is the useful half:** the watch swept the whole inbox (**1,728 entries, 198 verified heartbeats**) and found **zero** conflicting `(agent, host, epoch, seq)` groups. Across 14 resurrections, five hosts and three agents, no honest host has ever equivocated. That is the false-positive test for a watch whose only action is to take someone's money, and it passes.
+
+**What is pending:** `pnpm attack:clone` and therefore `p27-clone-slashed`. It needs ~0.25 QOR of gas in the rogue host for two posts; HOST_E currently holds 0.022.
