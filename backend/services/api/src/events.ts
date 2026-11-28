@@ -8,6 +8,7 @@ import { makeRest } from "@lazarus/core/rest";
 import type { FeedEntry, InboxFeed } from "@lazarus/core/feed";
 import { roleOf } from "./roles.js";
 import { listBatches } from "./read.js";
+import { writeIncident } from "./reports.js";
 import type { LzEvent, LzEventType } from "./types.js";
 import { ORIGINS } from "./owner.js";
 
@@ -59,6 +60,46 @@ async function narrate(e: FeedEntry): Promise<[LzEventType, string] | undefined>
   }
 }
 
+/**
+ * Which posts are worth an incident report, and the facts it may use — strings
+ * taken straight from the decoded post, nothing derived, nothing from a log.
+ * Reports cost a post and an LLM call, so they are written for the three things
+ * an owner would actually want explained, not for every heartbeat.
+ */
+async function report(e: FeedEntry): Promise<void> {
+  if (process.env.LZ_REPORTS === "0") return;
+  const b = e.post!.body;
+  const agentId = b.agentId as Hex;
+  const height = e.height.toString();
+  if (e.post!.kind === "RESURRECTION") {
+    const facts = {
+      oldEpoch: String(b.oldEpoch ?? ""),
+      newEpoch: String(b.newEpoch),
+      oldHost: await roleOf(b.oldHost),
+      newHost: await roleOf(b.newHost),
+      takeoverTx: String(b.takeoverTx),
+      fromCheckpoint: String(b.fromCheckpoint),
+      oldWallet: String(b.oldWallet),
+      newWallet: String(b.newWallet),
+      height,
+    };
+    const { text, hash } = await writeIncident(agentId, BigInt(b.newEpoch), "resurrection", facts);
+    emit("incident", text, { hash, of: "resurrection" }, agentId);
+    return;
+  }
+  if (e.post!.kind === "SURGERY" && (b.removed as string[]).length > 0) {
+    const facts = {
+      epoch: String(b.epoch),
+      removedCount: String((b.removed as string[]).length),
+      fromCheckpoint: String(b.fromCheckpoint),
+      newCheckpoint: String(b.newCheckpoint),
+      height,
+    };
+    const { text, hash } = await writeIncident(agentId, BigInt(b.epoch), "surgery", facts);
+    emit("incident", text, { hash, of: "surgery" }, agentId);
+  }
+}
+
 export function startEvents(feed: InboxFeed, log: FastifyBaseLogger) {
   const epochs = new Map<string, bigint>();
   const dead = new Set<string>();
@@ -72,6 +113,7 @@ export function startEvents(feed: InboxFeed, log: FastifyBaseLogger) {
           if (!e.post || !ids.has(String(e.post.body.agentId).toLowerCase())) continue;
           const n = await narrate(e);
           if (n) emit(n[0], n[1], { seq: e.seq.toString(), height: e.height.toString(), kind: e.post.kind }, e.post.body.agentId);
+          await report(e).catch((err: any) => log.warn({ err: String(err?.message ?? err) }, "incident report"));
         }
         const tip = BigInt(await makeRest().getLatestHeight());
         for (const a of listAgents()) {

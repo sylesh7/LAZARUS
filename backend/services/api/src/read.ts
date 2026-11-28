@@ -15,6 +15,7 @@ import { findMemKey, openCheckpointBlob } from "@lazarus/core/vault";
 import { sealKeysOf } from "@lazarus/core/seal";
 import type { InboxFeed } from "@lazarus/core/feed";
 import { roleOf } from "./roles.js";
+import { reportFile } from "./reports.js";
 import type { AgentDetail, AgentSummary, TimelineItem } from "./types.js";
 
 async function hostStatus(role: string): Promise<any | undefined> {
@@ -245,6 +246,12 @@ export function readRoutes(app: FastifyInstance, feed: InboxFeed) {
       timing,
       liveResurrectionGate: existsSync(g) ? JSON.parse(readFileSync(g, "utf8")) : null,
     };
+  });
+
+  app.get<{ Params: { hash: string } }>("/v1/reports/:hash", async (req, reply) => {
+    const f = reportFile(req.params.hash);
+    if (!/^0x[0-9a-f]{64}$/i.test(req.params.hash) || !existsSync(f)) return reply.code(404).send({ error: "no such report" });
+    return JSON.parse(readFileSync(f, "utf8"));
   });
 
   app.get("/v1/evidence", async () =>
