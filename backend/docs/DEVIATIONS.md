@@ -11,9 +11,9 @@ Two things live here:
 
 | | |
 |---|---|
-| **Last green gate** | **`pnpm gate 16` GREEN** ✅ — all 24 checks of P0–P16 pass. |
-| **Next phase** | **Phase 18** — host daemon skeleton (`LAZARUS-Backend.md` line 4320). |
-| ⏳ **Pending** | `p17-withdraw-paid` — the withdrawal is in **batch 1** (submitted 21:30:08Z, inbox 3..4, withdrawalsRoot `0a761feb…`). It finalizes ~**22:30Z**; then run `pnpm operator` once and `pnpm gate 17`. The doc permits starting P18 meanwhile but requires gate 17 GREEN **before P22**. |
+| **Last green gate** | **`pnpm gate 18` GREEN** ✅ — all 28 checks of P0–P18 pass. **PARTS 0, A and B COMPLETE.** |
+| **Next phase** | **Phase 19** — the lease engine, pure and table-tested (`LAZARUS-Backend.md` line 4656). Offline. |
+| **Hosts** | A/B/C running locally on 7101–7103, `~/.lazarus/hosts.json` written |
 | **Batch 0** | submitted, anchored at main-chain height 10871551, inbox 0..3. Challenge window **3600 s** — it finalizes ~1 h after submission, which P17 withdrawals need. |
 | **LazarusControl** | **`0x9dcb792febab3b8b03920c307db106fdf8bf9a94`** on Diana, block 10869743 |
 | **Rollup** | **`lazarus-1`** — active, qledger-v1, based, optimistic, 3600 s window, escrow 9,900 QOR |
@@ -51,9 +51,9 @@ Gates are **cumulative**: `pnpm gate 12` re-runs every check of P0…P12. Never 
 | | 14 · Deposits, L2 transfers, Mirror vs live chain | 3781 | ✅ |
 | | 15 · Operator batcher (anchored ML-DSA-87 batches) | 3845 | ✅ |
 | | 16 · Settlement receipts | 4080 | ✅ |
-| | 17 · Withdrawal executor (L2 → L1) | 4171 | 🔨 |
+| | 17 · Withdrawal executor (L2 → L1) | 4171 | ✅ |
 | **PART C — Hosts** (8) | | | |
-| | 18 · Host daemon skeleton | 4320 | ⬜ |
+| | 18 · Host daemon skeleton | 4320 | ✅ |
 | | 19 · The lease engine (pure, table-tested) | 4656 | ⬜ |
 | | 20 · Heartbeats, observation, self-fencing; gas calibration | 4862 | ⬜ |
 | | 21 · Agent runtime, memory graph, LLM, paid content | 5134 | ⬜ |
@@ -87,6 +87,7 @@ Gates are **cumulative**: `pnpm gate 12` re-runs every check of P0…P12. Never 
 | D3 | pnpm 9.15.9 | pnpm **9.15.9** via corepack (machine default was 9.15.0) | Matches `packageManager` in root `package.json`. |
 | **D4** | Phase 1.6: "Add to `packages/core/package.json` nothing (deps already there)" | **Doc gap.** Root-level `gates/` and `scripts/` import `@qorechain/rdk` / `@qorechain/sdk` *directly*, but those were only deps of `packages/core` — pnpm's isolated layout made them unresolvable and `pnpm typecheck` failed with TS2307. Added `@qorechain/{rdk,sdk,evm,qoreseal}` + `viem` to the **root** `package.json` at the same pinned versions. | Identical version specs, so pnpm dedupes to one copy — no duplicate runtime state. Pre-empts the same failure in every later phase's gate check. |
 
+| **D9** | `gates/checks/p14.ts` verify: `provider L2 balance >= 500_000` | **Doc bug with a long fuse.** Phase 17 deliberately withdraws 300,000 of exactly that balance, leaving 200,000 — so once P17 runs, p14's verify can never pass again. Gates are cumulative, so this would have turned **every gate from 17 to 34 permanently RED** and looked like a regression in whatever phase was being worked on. Changed to assert **monotone, immutable** facts: an account's nonce only increases, so `testWallet.nonce >= 1` proves the transfer executed regardless of later spending, plus the provider account must have a non-zero balance or nonce. | Caught by actually re-running the full cumulative gate after P17 rather than only the new phase's checks. Worth remembering: a `verify` must assert history, never a current balance that a later phase spends. |
 | **D8** | §4.1 budgets OPERATOR **11,150 QOR** = 10,000 stake + 1,000 submitter bond + 150 ops. Appendix B assigns the 1,000 challenge bond to WATCHER only. | **Measured: creating an `nft`-profile rollup charges the creator the 1,000 QOR challenge bond UP FRONT.** The create tx spent `10,000 stake + 100 burn (inside the stake) + 1,000 challenge-bond escrow + 0.111 fee` = **11,000.11 QOR**, leaving OPERATOR with 249 and the submitter bond unaffordable. Read from the tx's own `transfer`/`burn` events, not inferred. **True OPERATOR requirement ≈ 12,150 QOR.** Fixed by topping up 1,100 QOR from the funder reserve (`pnpm funder:send OPERATOR 1100 --send`, tx `87941E79…DD55`), then bonding. | Put the corrected figure in `COSTS.md` for Phase 34. The 1,000 is escrowed, not burned — only the 100 (1%) is destroyed. WATCHER still needs its own 1,000 to *challenge*, so the two are genuinely separate. |
 | ~~**D5**~~ | ~~Phase 2.3 filters rollups on `RollupView.executionVm`~~ | **WITHDRAWN — this was my error, not the doc's.** I claimed `RollupView` had no `executionVm` field and that the RDK's `mapRollupView` never mapped it. Both claims were false: they came from two truncated `grep`/`sed` ranges that cut off before the fields appeared (`executionVm`, `sequencing`, `privacy`, `members`, `depositPool` are all declared *after* a long doc comment, and mapped at the end of `mapRollupView`). Verified live on 28 Nov: `getRollup("augury-oracle")` returns `executionVm: "qledger-v1"`, `sequencing: "based"`. **The doc's original code was correct.** | Only the *reason* was wrong; nothing shipped broken. `listRawRollups`/`listQledgerRollups` stay because `rollupIdTaken()` is genuinely needed by P12, and the rewritten `p02` check walking every active qledger rollup instead of one `.find()` is real hardening against another team's rollup going quiet. From P12 on, use `rest.getRollup()` and its typed `executionVm`/`sequencing` as the doc intends. **Lesson: never conclude a field is missing from a `grep` window — print the whole declaration.** |
 
@@ -449,9 +450,11 @@ A receipt for batch 0 verifies against live chain state, **and a receipt with on
 
 Batch 0 state root `03a95376ae61b8e45870f03f856a04a79a5a923462a64fe480d0340f131fbc75`, txCount 3, proofType `fraud`, `submittedAt` 10871551, `finalizedAt` 0 (still inside the window).
 
-### 🔨 Phase 17 — Withdrawal executor · 28 Nov 2026 · code done, `p17-withdraw-paid` awaits finality
+### ✅ Phase 17 — Withdrawal executor, PAID on L1 · `pnpm gate 17` GREEN — **PART B DONE**
 
-`p17-withdraw-post` ✅ PASSED — PROVIDER signed an L2 withdrawal of 0.3 QOR to its own L1 address and it is in **batch 1** (inbox 3..4, `withdrawalsRoot 0a761feb…`). `p17-withdraw-paid` is RED **by design** until batch 1 finalizes (3,600 s window, ~22:30Z) and one operator round pays it. The doc explicitly allows starting P18 while waiting, and requires gate 17 GREEN before P22.
+**L2 → L1 withdrawal completed.** PROVIDER signed 0.3 QOR out of its L2 account; it landed in **batch 1** (inbox 3..4, `withdrawalsRoot 0a761feb…`), waited out the 3,600 s challenge window, and the operator executed it: tx `C3D53DC8B79D9F692657EB9B6257B6D3437636D6161759345CC561BC69CAF9DA`, key `1:0`.
+
+That closes the full money path: **L1 deposit → L2 transfer → anchored batch → finality → proof-backed withdrawal → L1 balance.**
 
 | File | What it is |
 |---|---|

@@ -22,7 +22,10 @@
     "rollup:create": "tsx scripts/create-rollup.ts",
     "funder:send": "tsx scripts/funder-send.ts",
     "operator": "pnpm --filter @lazarus/operator start",
-    "receipt": "tsx scripts/receipt.ts"
+    "receipt": "tsx scripts/receipt.ts",
+    "hosts:init": "tsx scripts/hosts-init.ts",
+    "host": "pnpm --filter @lazarus/host start --",
+    "hosts:local": "tsx scripts/run-hosts.ts"
   },
   "dependencies": {
     "@cosmjs/stargate": "0.39.0",
