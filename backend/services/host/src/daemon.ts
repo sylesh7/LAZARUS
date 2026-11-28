@@ -8,6 +8,7 @@ import type { Logger } from "@lazarus/core/log";
 import type { SealKeyPair } from "@qorechain/qoreseal";
 import type { LLM } from "@lazarus/core/llm";
 import type { BlobStore } from "./blobs.js";
+import { listAgents } from "@lazarus/core/genesis";
 import { Supervisor } from "./supervisor.js";
 
 export interface DaemonDeps {
@@ -26,17 +27,40 @@ export interface DaemonDeps {
 
 export class Daemon {
   readonly agents = new Set<Hex>();
+  readonly skipped = new Set<Hex>();
   readonly sups = new Map<Hex, Supervisor>();
   private lastTip = 0n;
 
   constructor(readonly d: DaemonDeps) {}
 
-  /** Agents whose GENESIS post lists this host. */
+  /**
+   * Agents whose GENESIS post lists this host.
+   *
+   * `LZ_SKIP_AGENTS` (comma-separated agent ids or names) retires an agent
+   * locally: the host simply never supervises it, so it costs no gas. It is
+   * the cheap counterpart of an owner PAUSE — PAUSE is the on-chain, auditable
+   * way and is what the owner API uses; this one is for the operator's own
+   * running costs and leaves no trace on chain.
+   */
   discover(): void {
     const mine = this.d.me.evm.toLowerCase();
+    // GENESIS carries no name, so names are resolved through the local record.
+    const want = (process.env.LZ_SKIP_AGENTS ?? "")
+      .split(",")
+      .map((x) => x.trim().toLowerCase())
+      .filter(Boolean);
+    const skip = new Set(want);
+    if (want.length) for (const a of listAgents()) if (want.includes(a.name.toLowerCase())) skip.add(a.agentId.toLowerCase());
     for (const e of this.d.feed.entries) {
       if (e.post?.kind !== "GENESIS") continue;
       const hosts = (e.post.body.hosts as string[]).map((h) => h.toLowerCase());
+      if (skip.has(String(e.post.body.agentId).toLowerCase())) {
+        if (!this.skipped.has(e.post.body.agentId)) {
+          this.skipped.add(e.post.body.agentId);
+          this.d.log("agent-skipped", { agentId: e.post.body.agentId });
+        }
+        continue;
+      }
       if (hosts.includes(mine) && !this.agents.has(e.post.body.agentId)) {
         this.agents.add(e.post.body.agentId);
         this.d.log("agent-discovered", { agentId: e.post.body.agentId });

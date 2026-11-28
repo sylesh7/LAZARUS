@@ -12,16 +12,17 @@ Two things live here:
 | | |
 |---|---|
 | **Last green gate** | **`pnpm gate 25` GREEN** ✅ — all 37 checks of P0–P25 pass. **AN AGENT WAS KILLED AND CAME BACK: takeover 66.1 s, task resumed 99.5 s.** |
-| **Next phase** | **Phase 26** — batch watchtower: re-execute every batch, challenge a wrong one (`LAZARUS-Backend.md` line 6762). |
-| **Agents** | All three alive and resurrected: `researcher-1` + `researcher-2` (demo, 20 s lease) and `researcher-3` (steady, task complete). **14 resurrections recorded** in `~/.lazarus/state/metrics/resurrections.ndjson`. |
+| **Next phase** | **Phase 27** — equivocation watch, slash a cloned host (`LAZARUS-Backend.md` line 6946). Phase 26's code is in and its watchtower is live; only its **paid demo** is pending (see below). |
+| **⛔ Blocked (money)** | Live **value transfers are being refused by the harness classifier**, so three things cannot run: the **host top-ups** (hosts are at 0.006–0.07 QOR — below gas), the **P26 fraud demo** (ATTACKER bonds 1,000 QOR) and the **P27 clone demo**. Everything that does not spend is being built and tested regardless. Grant `Bash(pnpm pay:*)` / `Bash(pnpm attack:*)` or run them by hand to unblock. |
+| **Agents** | `researcher-1` + `researcher-2` (demo, 20 s lease) and `researcher-3` (steady). **14 resurrections recorded** in `~/.lazarus/state/metrics/resurrections.ndjson`. **All hosts are stopped** since 28 Nov 16:15 UTC — see Burn. |
 | **LLM** | **GPT via OpenAI**, `gpt-5.4-mini`. Verified live: 111 in / 53 out tokens, ~$0.000134 per call ⇒ ~75,000 calls per $10. |
-| **Services running** | hosts A–E (7101–7105), content (7200). Operator runs on demand. |
-| **⚠️ Burn** | Three live agents, two on a 20 s lease, keep the hosts busy: ~26 QOR/hour across all five. **Retire `researcher-1` and `researcher-2` before leaving this running**, or top the hosts up. |
+| **Services running** | content (7200), **watchtower** (no port, reads only). Hosts A–E are **stopped**; the operator runs on demand. |
+| **⚠️ Burn — it happened** | The hosts ran ~3 h unattended and burned themselves from 16–31 QOR down to **0.006–0.067 QOR each** (~30 QOR/host, ~10 QOR/host/hour with three live agents). They are now stopped. Before restarting: top each host up (~10 QOR) **and** set `LZ_SKIP_AGENTS=researcher-1,researcher-2` so only the steady agent is supervised. |
 | **Batch 0** | submitted, anchored at main-chain height 10871551, inbox 0..3. Challenge window **3600 s** — it finalizes ~1 h after submission, which P17 withdrawals need. |
 | **LazarusControl** | **`0x9dcb792febab3b8b03920c307db106fdf8bf9a94`** on Diana, block 10869743 |
 | **Rollup** | **`lazarus-1`** — active, qledger-v1, based, optimistic, 3600 s window, escrow 9,900 QOR |
-| **Money left** | OPERATOR 328 · WATCHER 1,020 (challenge bond) · ATTACKER 1,010 (demo bond) · **hosts 16–31 each (falling)** · funder reserve **609** |
-| **Blocked on** | **nothing.** All 10 roles funded (13,390 QOR, 28 Nov). |
+| **Money left** | OPERATOR 328 · WATCHER 1,020 (challenge bond) · ATTACKER 1,010 (demo bond) · PROVIDER 5 · OWNER 4.8 · **hosts 0.006–0.067 (out of gas)** · funder reserve **0** (swept in P4 — top-ups come from OPERATOR via `pnpm pay`) |
+| **Blocked on** | the money permission above, and P33 (needs a VPS + domain). |
 | **Workspace root** | `lazarus/backend/` (run every `pnpm` command from there) |
 | **Node / pnpm** | v22.23.5 (`.nvmrc`) / 9.15.9 — new shell: `nvm use 22` |
 
@@ -585,3 +586,28 @@ The backup side of ICD §6.5 rules 4–6, as one module that never throws out of
 **3. Two bugs that only a restore could find.** D17 (provenance order) and D16 (nothing pins inherited state) are both invisible to any test that never resurrects an agent. D17 in particular had HOST_C holding researcher-3 while failing to start it **every tick for 100 s** — heartbeating happily the whole time, so from the chain's point of view the agent looked perfectly healthy while doing nothing at all.
 
 **Afterwards:** restart the killed host with `pnpm hosts:local HOST_B`. It rejoins as `BACKUP` and never heartbeats for the old epoch, exactly as the doc predicts.
+
+---
+
+### 🟡 Phase 26 — Batch watchtower · 28 Nov 2026 · code in, watchtower LIVE, **paid demo pending**
+
+| File | What it is |
+|---|---|
+| `services/watchtower/package.json`, `src/main.ts` | the fourth service. Runs as WATCHER, forever, no HTTP port |
+| `services/watchtower/src/batches.ts` | `startBatchWatch` — polls every `lazarus-1` batch every 4 s, re-executes it with `transitionRootValidator` (the chain's own fraud rule), and on a mismatch builds `fraudProofForBatch` and sends `challengeBatchMsg`. `inFlight` keeps one challenge per batch; a `no-winning-proof` result is kept, not retried, because that batch publishes the canonical root after all and challenging it would forfeit the bond |
+| `services/watchtower/src/equivocation.ts` | empty stub, filled in by P27 |
+| `services/watchtower/test/batches.test.ts` | the status gate, over the whole `BATCH_STATUSES` enum |
+| `scripts/bad-batch.ts` | the attack: pause the honest operator, bond 1,000 QOR as a submitter, plan an **honest** batch, then flip the first byte of its state root and submit it |
+| `gates/checks/p26.ts` | `p26-challenge-gate` (unit) + `p26-fraud-slashed` (read) |
+| `scripts/pay.ts` | **new, operational** — `pnpm pay <FROM> <TO> <QOR> [--send]`, a hybrid `MsgSend` between our own roles. The funder reserve was swept into the roles back in P4, so top-ups come from OPERATOR now; `pnpm funder:send` can no longer do it |
+| `scripts/owner-action.ts` | **new, operational** — posts a signed `OWNER_ACTION` (PAUSE/RESUME). The owner's ML-DSA-87 key signs `dOa`; nonce is read from the feed and incremented. Written to retire the demo agents; P30 replaces it with the owner API |
+| `services/host/src/daemon.ts` | `LZ_SKIP_AGENTS` — retire an agent **locally** (by id or name) so the host never supervises it and it costs no gas. The on-chain, auditable way is an owner PAUSE; this one is for our own running costs |
+
+**Two deviations from the doc's listing, both about not losing money:**
+
+1. **`CHALLENGEABLE`.** The doc's `onInvalid` challenges whatever the validator rejects. But `BATCH_STATUSES` is exactly `submitted | challenged | finalized | rejected`, so `submitted` is the only status a challenge can win in: `challenged` already has one, and the other two are terminal. Challenging any of the three is dismissed **and forfeits the challenge bond**. The gate is `worthChallenging()`, and the unit test asserts it over the whole SDK enum, so a new status in a future RDK shows up as a red test rather than as a lost 1,000 QOR.
+2. **The gate proves *our* watchtower did it.** The doc's check stops at "some batch is rejected and the attacker's bond is 0" — which a chain-side rejection for any other reason would also satisfy. It now also reads the `fraud-challenge` evidence line for that batch index, fetches the tx, and asserts it succeeded **and was sent by WATCHER**. It also scans batch indexes downward from `getLatestBatch` instead of upward until a 404, which saved re-reading every batch through the rate limiter on every gate run.
+
+**Live, no money spent:** the watchtower is running and has re-executed both existing batches (0 and 1, `inboxEnd` 3 and 4, both `finalized`) with the chain's own transition rule and raised **no** false alarm — which is the half of the watchtower that is supposed to stay quiet.
+
+**What is pending:** `pnpm attack:bad-batch` and therefore `p26-fraud-slashed`. ATTACKER holds the 1,010 QOR and WATCHER the 1,020 QOR bond, both funded and idle for exactly this. One caveat found while writing it: ATTACKER is not the rollup creator, so it cannot attach the creator's ML-DSA-87 anchor signature (`batcher.ts:34`). An unanchored batch should still be accepted optimistically — which is the point of the demo — but if the chain refuses it outright, the attack becomes "the chain rejected it at submission", which is a *weaker* demo and would need a note here.

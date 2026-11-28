@@ -30,7 +30,11 @@
     "llm:test": "tsx scripts/llm-test.ts",
     "genesis": "tsx scripts/genesis.ts",
     "bond-hosts": "tsx scripts/bond-hosts.ts",
-    "agent:sync": "tsx scripts/agent-sync.ts"
+    "agent:sync": "tsx scripts/agent-sync.ts",
+    "owner:action": "tsx scripts/owner-action.ts",
+    "pay": "tsx scripts/pay.ts",
+    "watchtower": "pnpm --filter @lazarus/watchtower start",
+    "attack:bad-batch": "tsx scripts/bad-batch.ts"
   },
   "dependencies": {
     "@cosmjs/stargate": "0.39.0",

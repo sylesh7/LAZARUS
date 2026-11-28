@@ -124,6 +124,12 @@ importers:
         specifier: workspace:*
         version: link:../../packages/core
 
+  services/watchtower:
+    dependencies:
+      '@lazarus/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+
 packages:
 
   '@adraffy/ens-normalize@1.10.1':
