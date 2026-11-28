@@ -31,6 +31,20 @@ export async function startHttp(opts: {
     return reply.type("application/octet-stream").send(Buffer.from(b));
   });
 
+  /**
+   * The demo kill switch. Guarded twice: it does not exist unless
+   * LZ_ALLOW_DIE=1, and it still needs the peer token. 137 is what SIGKILL
+   * would report, so the log reads like a real crash rather than a shutdown.
+   * Phase 31's "Kill the host" button calls this on the current holder — the
+   * API holds the peer token, the browser never does.
+   */
+  app.post("/admin/die", async (req, reply) => {
+    if (process.env.LZ_ALLOW_DIE !== "1") return reply.code(403).send({ error: "disabled" });
+    if (!authed(req.headers)) return reply.code(401).send({ error: "token" });
+    setTimeout(() => process.exit(137), 200);
+    return { ok: true, dying: true };
+  });
+
   await app.listen({ port: opts.port, host: "0.0.0.0" });
   return app;
 }

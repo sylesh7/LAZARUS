@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import type { Address, Hex } from "viem";
 import type { SealKeyPair } from "@qorechain/qoreseal";
 import type { UnifiedAccount } from "@qorechain/sdk";
@@ -8,9 +9,11 @@ import type { Mirror } from "@lazarus/core/mirror";
 import type { Peers } from "@lazarus/core/peers";
 import type { LLM } from "@lazarus/core/llm";
 import type { Logger } from "@lazarus/core/log";
+import { stateDir } from "@lazarus/core/env";
 import type { BlobStore } from "./blobs.js";
 import { Heartbeater } from "./heartbeat.js";
 import { HolderRunner } from "./holder.js";
+import { Takeover } from "./takeover.js";
 
 export type HostState = "BACKUP" | "HOLDER" | "FENCED" | "CANDIDATE" | "RETIRED";
 const ZERO = ("0x" + "00".repeat(32)) as Hex;
@@ -35,6 +38,7 @@ export class Supervisor {
   last?: AgentObservation;
   readonly hb: Heartbeater;
   holder?: HolderRunner;
+  private takeover?: Takeover;
   readonly opts = {
     fenceMargin: BigInt(process.env.LZ_FENCE_MARGIN ?? 3),
   };
@@ -98,8 +102,19 @@ export class Supervisor {
     this.holder.kick(o.lease.paused);
   }
 
-  /** Phase 25 replaces this with the takeover protocol. */
-  protected async backupTick(_o: AgentObservation, _tip: bigint): Promise<void> {}
+  /**
+   * The backup side. The seed-file path handed to `Takeover` is the SAME one
+   * `HolderRunner.seedFile()` reads, so once the takeover is recorded the new
+   * holder finds the seed it sealed to itself before requesting.
+   */
+  protected async backupTick(o: AgentObservation, tip: bigint): Promise<void> {
+    this.takeover ??= new Takeover(
+      { agentId: this.agentId, me: this.d.me, role: this.d.role, feed: this.d.feed, mirror: this.d.mirror, sealKeys: this.d.sealKeys, log: this.d.log },
+      (epoch) => join(stateDir(`host-${this.d.role}`), `seed-${this.agentId}-${epoch}.sealed`),
+    );
+    if (o.lease.dead && !o.lease.paused) this.setState("CANDIDATE");
+    await this.takeover.tick(o, tip);
+  }
 
   protected setState(s: HostState): void {
     if (s !== this.state) this.d.log("state", { agentId: this.agentId, from: this.state, to: s });

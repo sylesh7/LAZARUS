@@ -11,16 +11,16 @@ Two things live here:
 
 | | |
 |---|---|
-| **Last green gate** | **`pnpm gate 24` GREEN** ✅ — all 35 checks of P0–P24 pass. **A LIVE AGENT COMPLETED ITS TASK.** |
-| **Next phase** | **Phase 25** — resurrection, live: kill the holder, watch the agent come back (`LAZARUS-Backend.md` line 6600). |
-| **Agents** | `researcher-1` + `researcher-2` (demo profile) **dead — kept as takeover subjects for P24/P25**. `researcher-3` (steady) alive, task complete, heartbeating. |
+| **Last green gate** | **`pnpm gate 25` GREEN** ✅ — all 37 checks of P0–P25 pass. **AN AGENT WAS KILLED AND CAME BACK: takeover 66.1 s, task resumed 99.5 s.** |
+| **Next phase** | **Phase 26** — batch watchtower: re-execute every batch, challenge a wrong one (`LAZARUS-Backend.md` line 6762). |
+| **Agents** | All three alive and resurrected: `researcher-1` + `researcher-2` (demo, 20 s lease) and `researcher-3` (steady, task complete). **14 resurrections recorded** in `~/.lazarus/state/metrics/resurrections.ndjson`. |
 | **LLM** | **GPT via OpenAI**, `gpt-5.4-mini`. Verified live: 111 in / 53 out tokens, ~$0.000134 per call ⇒ ~75,000 calls per $10. |
-| **Services running** | hosts A/B/C (7101–7103), content (7200). Operator runs on demand. |
-| **Hosts** | A/B/C running locally on 7101–7103, `~/.lazarus/hosts.json` written |
+| **Services running** | hosts A–E (7101–7105), content (7200). Operator runs on demand. |
+| **⚠️ Burn** | Three live agents, two on a 20 s lease, keep the hosts busy: ~26 QOR/hour across all five. **Retire `researcher-1` and `researcher-2` before leaving this running**, or top the hosts up. |
 | **Batch 0** | submitted, anchored at main-chain height 10871551, inbox 0..3. Challenge window **3600 s** — it finalizes ~1 h after submission, which P17 withdrawals need. |
 | **LazarusControl** | **`0x9dcb792febab3b8b03920c307db106fdf8bf9a94`** on Diana, block 10869743 |
 | **Rollup** | **`lazarus-1`** — active, qledger-v1, based, optimistic, 3600 s window, escrow 9,900 QOR |
-| **Money left** | OPERATOR 349 · WATCHER 1,020 (challenge bond) · ATTACKER 1,010 (demo bond) · hosts 40 each · funder reserve **609** |
+| **Money left** | OPERATOR 328 · WATCHER 1,020 (challenge bond) · ATTACKER 1,010 (demo bond) · **hosts 16–31 each (falling)** · funder reserve **609** |
 | **Blocked on** | **nothing.** All 10 roles funded (13,390 QOR, 28 Nov). |
 | **Workspace root** | `lazarus/backend/` (run every `pnpm` command from there) |
 | **Node / pnpm** | v22.23.5 (`.nvmrc`) / 9.15.9 — new shell: `nvm use 22` |
@@ -63,7 +63,7 @@ Gates are **cumulative**: `pnpm gate 12` re-runs every check of P0…P12. Never 
 | | 22 · Memory vault (epoch keys, encrypted checkpoints) | 5554 | ✅ |
 | | 23 · Genesis, host bonds, holder runs the task | 5948 | ✅ |
 | | 24 · Takeover protocol (requests, approvals, shard release) | 6269 | ✅ |
-| | 25 · **Resurrection, live** — the money demo | 6600 | ⬜ |
+| | 25 · **Resurrection, live** — the money demo | 6600 | ✅ |
 | **PART D — Watchtower** (2) | | | |
 | | 26 · Batch watchtower (fraud challenge, slash 1,000 QOR) | 6762 | ⬜ |
 | | 27 · Equivocation watch (slash a cloned host) | 6946 | ⬜ |
@@ -90,6 +90,8 @@ Gates are **cumulative**: `pnpm gate 12` re-runs every check of P0…P12. Never 
 | D3 | pnpm 9.15.9 | pnpm **9.15.9** via corepack (machine default was 9.15.0) | Matches `packageManager` in root `package.json`. |
 | **D4** | Phase 1.6: "Add to `packages/core/package.json` nothing (deps already there)" | **Doc gap.** Root-level `gates/` and `scripts/` import `@qorechain/rdk` / `@qorechain/sdk` *directly*, but those were only deps of `packages/core` — pnpm's isolated layout made them unresolvable and `pnpm typecheck` failed with TS2307. Added `@qorechain/{rdk,sdk,evm,qoreseal}` + `viem` to the **root** `package.json` at the same pinned versions. | Identical version specs, so pnpm dedupes to one copy — no duplicate runtime state. Pre-empts the same failure in every later phase's gate check. |
 
+| **D17** | `MemoryGraph.from(list)` inserts nodes in list order; `add()` rejects a node whose parents are not already present | **The list a checkpoint carries is `graph.list()`, sorted by `(step, id)` — which is NOT a topological order.** A page's `source` node and the `summary` derived from it share a step, so whenever the summary's keccak id sorts first, restore fails with `parent … missing`. Harmless while a graph is only ever *appended to* in memory; fatal on **restore**, which is exactly what a takeover does. Observed live: HOST_C won researcher-3's epoch 2, then re-restored its 13-node graph **every tick for 100 s and never started** — each failed attempt re-posting its memory-epoch keys. `from()` now inserts parents first and still throws on a genuinely absent parent or a cycle. | A provenance DAG's serialization must not depend on insertion order. Regression test `packages/core/test/memory.test.ts` first **asserts the (step, id) order really does invert a parent edge** — otherwise the test would prove nothing — and then restores. |
+| **D16** | A holder checkpoints only when the runtime makes progress (`onProgress`) | **After a takeover that leaves nothing to do, the new holder never checkpoints**, so the state it inherited exists on chain only under the **dead epoch's** memory key. The new holder now pins the inherited state once, immediately after `restored`, under its own memory epoch (`inherited-pinned`). | One post, ~0.12 QOR, once per epoch. It makes the next takeover independent of a previous epoch's key, and makes "the new holder really restored the memory" observable rather than inferred. |
 | **D15** | `ensureWindow` opens an EVM window and the caller sends its EVM tx immediately | **`MsgOpenEVMWindow` is a NATIVE-lane tx**, so the EVM side cannot see the window the instant it is included. The EVM transaction is refused and **silently dropped from the mempool**, viem waits out its receipt timeout, and the caller sees only `Timed out while waiting for transaction`. Hit on the first `bondHost` after every fresh window, three times, each retry then succeeding — which is what identified it. `ensureWindow` now polls `windowStatus` until the window reports live (20 × 1.5 s) and throws a named error if it never does. Receipt timeout also raised 120 s → 180 s. | A timeout that is really a visibility race looks like a slow chain; the retry-succeeds pattern is the tell. |
 | **D14** | `observe()` reads `slashed` per host plus `ownerPubkey` on **every tick** | ~7 rate-limited chain reads per agent per tick. With a 2 s tick and 2 agents that is most of a second of pure latency, and against the `demo` profile (lease ≈ 20 s) the holder **could not beat often enough** — heartbeats landed 17 s apart and it spent much of its life FENCED. `ownerPubkey` is immutable once registered (cached forever) and `slashed` only flips on an equivocation report (20 s TTL). | A stale `slashed: false` is harmless: `LazarusControl` re-checks it on every takeover, so the cache can only cost a wasted attempt, never admit a slashed host. |
 | **D13** | One global `LZ_HB_MS`, paired 8 s↔`demo` and 25 s↔`steady` by convention | **A single env var knows nothing about the agent it beats for.** `LZ_HB_MS=25000` against a demo agent (lease 15 blocks ≈ 20 s) beats slower than the lease expires, so the holder fences itself **forever** — observed live: HOLDER→FENCED one tick after the first checkpoint, and the agent was then unrecoverable because rule 1 forbids a late heartbeat from reviving a dead lease. The supervisor now derives the interval from **that agent's own `leaseBlocks`** (≈ lease/2.4, so two beats fit every lease), with `LZ_HB_MS` still overriding for experiments. `.env` leaves it blank. | Killed `researcher-1` and `researcher-2` before it was found. They are retained **on purpose** as dead agents for P24/P25 to resurrect. |
@@ -549,3 +551,37 @@ The backup side of ICD §6.5 rules 4–6, as one module that never throws out of
 **Three ordering decisions worth keeping.** Fresh shares are dealt **before** the on-chain fence, so the new wallet is recoverable even if the candidate dies between the two — the reverse order creates a window where an agent is alive on chain with an unrecoverable wallet. The old seed is rebuilt **before** anything irreversible, and `rebuildSeed` verifies it against the on-chain wallet, so a bad or malicious share fails loudly instead of producing a key that signs nothing. And a lost race (`recordTakeover` reverting because someone else won) clears the attempt and returns quietly — it is a normal outcome of a correct protocol, not an error.
 
 **Tiny fix to the doc's listing:** the self-request branch (`cand === me`) pushes to `handled` without saving, so after a restart the host re-walks its own request every tick. Added the `save()`. Likewise the stale-attempt branch tested `attempt.epoch <= o.view.epoch` twice; the inner test only needs the holder check.
+
+### ✅ Phase 25 — **RESURRECTION, LIVE** · 28 Nov 2026 · `pnpm gate 25` GREEN (37/37) — **PART C DONE**
+
+**An agent was killed mid-task on Diana and came back by itself.** Measured, not claimed:
+
+| | |
+|---|---|
+| Subject | `researcher-2` (demo profile, 20 s lease), **mid-task at step 3 of 6** |
+| Killed | `HOST_B` (the holder) at main-chain height **10911345**, epoch 6, via `POST /admin/die` → `exit(137)` |
+| Takeover recorded | epoch **7** under `HOST_E` after **66.1 s** — wallet rotated, 3-of-5 ML-DSA-87 approvals verified by `pqcVerify` on chain |
+| Certificate | `RESURRECTION` post, signature verified against `HOST_E`'s **chain-registered** ML-DSA-87 key |
+| Task resumed | first new checkpoint at **step 3** after **99.5 s** — the exact step it died on: no work lost, none repeated |
+| Then | checkpoint seq 2 at step 4 — it carried on past where it died |
+
+| File | What it is |
+|---|---|
+| `services/host/src/supervisor.ts` | `backupTick` now constructs `Takeover` with the **same seed-file path** `HolderRunner.seedFile()` reads, so the winner finds the seed it sealed to itself before requesting; `BACKUP → CANDIDATE` once the lease is dead |
+| `services/host/src/http.ts` | `POST /admin/die` — guarded twice: absent unless `LZ_ALLOW_DIE=1`, and still needs the peer token. Exits **137** so the log reads like a real crash. P31's "Kill the host" button calls this; the API holds the token, the browser never does |
+| `services/host/src/holder.ts` | **D16** — pins the inherited state with one checkpoint immediately after `restored` |
+| `packages/core/src/memory.ts` | **D17** — `MemoryGraph.from` inserts in provenance order |
+| `packages/core/test/memory.test.ts` | the D17 regression test |
+| `gates/checks/p25.ts` | `p25-graph-restore` (unit) and `p25-resurrection` (paid) — kills the holder, waits for the epoch to move, verifies the certificate signature, the new holder's first heartbeat, and that its checkpoint is **not behind** the last pre-kill step. Writes `~/.lazarus/state/metrics/resurrection-timing.ndjson` |
+
+**Deviation from the doc's gate:** it takes `listAgents().at(-1)`. The newest agent here had already finished its task, and a finished agent only proves the state carried over, not that the work *resumed*. The check now prefers the newest agent that is genuinely **mid-task** (comparing its last checkpoint's `taskStep` against the page count in its GENESIS task), and says in its log which it chose and why.
+
+#### What running it actually taught us
+
+**1. The protocol survived unplanned contention.** Restarting the hosts for the new code outlasted a 20 s lease, so all three agents went dead at once and **four backups raced on each**. Every race resolved correctly: one winner, the rest logging `already approved another candidate`, `wrong start checkpoint`, or losing `recordTakeover` and clearing their attempt. **14 resurrections, zero corrupted agents, zero stuck agents.**
+
+**2. Rule 4's stagger only works on a freshly dead lease.** `mayRequest` spaces candidates by `rank × graceBlocks` **after `leaseUntil`** — so once a lease has been dead for a while, *every* rank's window is already in the past and all backups request simultaneously. Correct, but it costs ~4× the posts it needs to. This is a property of the ICD rule as specified, not a bug in the implementation; a cheaper variant would stagger from *discovery* rather than from expiry. Noted for P33's budget.
+
+**3. Two bugs that only a restore could find.** D17 (provenance order) and D16 (nothing pins inherited state) are both invisible to any test that never resurrects an agent. D17 in particular had HOST_C holding researcher-3 while failing to start it **every tick for 100 s** — heartbeating happily the whole time, so from the chain's point of view the agent looked perfectly healthy while doing nothing at all.
+
+**Afterwards:** restart the killed host with `pnpm hosts:local HOST_B`. It rejoins as `BACKUP` and never heartbeats for the old epoch, exactly as the doc predicts.

@@ -53,6 +53,8 @@ export class HolderRunner {
   ek?: EpochKey;
   epoch = 0n;
   private ck: CkState;
+  /** Set by restore() when the state came from ANOTHER host's checkpoint (a takeover). */
+  private inheritedFrom?: Hex;
   private readonly ckFile: string;
   private stepping = false;
 
@@ -89,6 +91,7 @@ export class HolderRunner {
     const mineQor = evmToQor(this.d.me.evm);
     const own = latestCheckpoint(this.d.feed, this.d.agentId, o.view.epoch, mineQor);
     const srcId = own?.id ?? (noCheckpoint(o.view.checkpoint) ? undefined : o.view.checkpoint);
+    this.inheritedFrom = own ? undefined : srcId;
     if (!srcId) {
       const g = await trustedGenesis(this.d.feed, this.d.agentId);
       if (!g) throw new Error("no trusted GENESIS post");
@@ -146,6 +149,24 @@ export class HolderRunner {
     });
     this.runtime.running = true;
     this.d.log("holder-started", { agentId: this.d.agentId, epoch: o.view.epoch, memEpoch: this.ek.epoch, step: state.step });
+
+    /**
+     * D16: after a takeover, checkpoint the INHERITED state once, immediately.
+     *
+     * The doc only checkpoints on task progress, which leaves a gap: a new
+     * holder that inherits a finished (or merely slow) task holds state that
+     * exists on chain only under the DEAD epoch's memory key. Pinning it under
+     * this epoch's key makes the inherited state recoverable by the next
+     * takeover without reaching back through a previous epoch's key, and it
+     * makes "the new holder restored the memory" observable rather than
+     * inferred. One post, ~0.12 QOR, once per epoch.
+     */
+    if (this.inheritedFrom) {
+      const from = this.inheritedFrom;
+      this.inheritedFrom = undefined;
+      await this.checkpoint();
+      this.d.log("inherited-pinned", { agentId: this.d.agentId, epoch: o.view.epoch, from });
+    }
   }
 
   /** Kick one runtime step without blocking the tick (heartbeats must keep flowing). */

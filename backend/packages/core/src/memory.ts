@@ -25,9 +25,37 @@ export function makeNode(n: Omit<MemoryNode, "id">): MemoryNode {
 export class MemoryGraph {
   readonly nodes = new Map<Hex, MemoryNode>();
 
+  /**
+   * Rebuild a graph from a serialized node list, in PROVENANCE order.
+   *
+   * D17: the doc inserts in list order, but the list a checkpoint carries is
+   * `list()` — sorted by (step, id) — and that is not a topological order. A
+   * summary and the source it came from share a step, so whenever the
+   * summary's keccak id happens to sort first, `add()` rejects it with
+   * "parent … missing" and the holder cannot restore. It only bites on
+   * restore, which is exactly what a takeover does: observed live on
+   * researcher-3 (13 nodes), where the new holder re-restored every tick and
+   * never started. Insert parents first instead, and treat a genuinely absent
+   * parent — or a cycle — as the corruption it would be.
+   */
   static from(list: MemoryNode[]): MemoryGraph {
     const g = new MemoryGraph();
-    for (const n of list) g.add(n);
+    const byId = new Map(list.map((n) => [n.id, n]));
+    const done = new Set<Hex>();
+    const visit = (n: MemoryNode, path: Set<Hex>) => {
+      if (done.has(n.id)) return;
+      if (path.has(n.id)) throw new Error(`provenance cycle at ${n.id}`);
+      path.add(n.id);
+      for (const p of n.parents) {
+        const parent = byId.get(p);
+        if (!parent) throw new Error(`parent ${p} missing`);
+        visit(parent, path);
+      }
+      path.delete(n.id);
+      done.add(n.id);
+      g.add(n);
+    };
+    for (const n of list) visit(n, new Set());
     return g;
   }
 
