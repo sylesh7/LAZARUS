@@ -5,6 +5,8 @@ import type { Peers } from "@lazarus/core/peers";
 import type { InboxFeed } from "@lazarus/core/feed";
 import type { Mirror } from "@lazarus/core/mirror";
 import type { Logger } from "@lazarus/core/log";
+import type { SealKeyPair } from "@qorechain/qoreseal";
+import type { LLM } from "@lazarus/core/llm";
 import type { BlobStore } from "./blobs.js";
 import { Supervisor } from "./supervisor.js";
 
@@ -17,6 +19,9 @@ export interface DaemonDeps {
   feed: InboxFeed;
   mirror: Mirror;
   log: Logger;
+  sealKeys: SealKeyPair;
+  llm: LLM;
+  contentUrl: string;
 }
 
 export class Daemon {
@@ -45,7 +50,7 @@ export class Daemon {
     for (const id of this.agents) {
       let s = this.sups.get(id);
       if (!s) {
-        s = new Supervisor(id, this.d.me, this.d.role, this.d.feed, this.d.log);
+        s = new Supervisor(id, { ...this.d, onSuspicious: (agentId, nodeId) => this.d.log("suspicious-source", { agentId, nodeId }) });
         this.sups.set(id, s);
       }
       await s.tick(tip).catch((e) => this.d.log("supervisor-error", { agentId: id, error: String(e?.message ?? e) }));

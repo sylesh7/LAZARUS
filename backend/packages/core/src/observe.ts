@@ -19,6 +19,22 @@ export interface AgentObservation {
 /** Signature verification is cached per post (entries never change). */
 const verified = new Map<string, boolean>();
 
+/**
+ * D14: observe() ran ~7 chain reads per agent per tick — `slashed` for every
+ * host plus `ownerPubkey` — all through the 140 ms rate limiter. With a 2 s
+ * tick and two agents that is most of a second of pure latency, and against
+ * the `demo` profile (lease 15 blocks ≈ 20 s) the holder could not beat often
+ * enough: heartbeats landed 17 s apart and it spent much of its life FENCED.
+ *
+ * Both values are near-static. `ownerPubkey` is immutable once registered, so
+ * it is cached forever; `slashed` only flips on an equivocation report, so a
+ * short TTL is safe — and a stale `false` is harmless because the contract
+ * itself re-checks on every takeover.
+ */
+const ownerPkCache = new Map<string, Uint8Array>();
+const slashedCache = new Map<string, { set: Set<string>; at: number }>();
+const SLASHED_TTL_MS = Number(process.env.LZ_SLASHED_TTL_MS ?? 20_000);
+
 export async function observe(feed: InboxFeed, agentId: Hex, tip: bigint): Promise<AgentObservation> {
   const view = await getAgent(agentId);
   if (!view.exists) throw new Error(`agent ${agentId} not registered`);
@@ -39,7 +55,11 @@ export async function observe(feed: InboxFeed, agentId: Hex, tip: bigint): Promi
     hbs.push({ epoch: b.epoch, seq: b.seq, host: b.host, leaseUntil: b.leaseUntil, checkpoint: b.checkpoint, height: e.height, verified: ok, entry: e });
   }
 
-  const ownerPk = bytes(await ownerPubkeyOf(agentId));
+  let ownerPk = ownerPkCache.get(agentId);
+  if (!ownerPk) {
+    ownerPk = bytes(await ownerPubkeyOf(agentId));
+    ownerPkCache.set(agentId, ownerPk);
+  }
   const ownerActions: AgentObservation["ownerActions"] = [];
   let lastNonce = 0n;
   let pause: PauseObs | undefined;
@@ -62,8 +82,15 @@ export async function observe(feed: InboxFeed, agentId: Hex, tip: bigint): Promi
     ownerActions.push({ entry: e, action: Number(b.action), nonce: b.nonce, params: b.params, digest, valid });
   }
 
-  const slashed = new Set<string>();
-  for (const h of view.hosts) if (await read<boolean>("slashed", [agentId, h])) slashed.add(h.toLowerCase());
+  const hit = slashedCache.get(agentId);
+  let slashed: Set<string>;
+  if (hit && Date.now() - hit.at < SLASHED_TTL_MS) {
+    slashed = hit.set;
+  } else {
+    slashed = new Set<string>();
+    for (const h of view.hosts) if (await read<boolean>("slashed", [agentId, h])) slashed.add(h.toLowerCase());
+    slashedCache.set(agentId, { set: slashed, at: Date.now() });
+  }
 
   return { agentId, view, lease: leaseOf(view, hbs, pause, tip), hbs, ownerActions, slashed, tip };
 }

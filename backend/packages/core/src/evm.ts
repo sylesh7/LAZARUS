@@ -109,6 +109,23 @@ export async function ensureWindow(
     maxValueUqor: (cost * 3n) / 2n + 1n,
     allowedTargets: need.targets,
   });
+
+  /**
+   * D15: wait until the EVM lane can actually SEE the window.
+   *
+   * MsgOpenEVMWindow is a native-lane tx. Sending the EVM transaction the
+   * instant it is included races the EVM side's view of it: the tx is refused
+   * and silently dropped from the mempool, so viem waits out its receipt
+   * timeout and the caller sees "Timed out while waiting for transaction".
+   * Observed repeatedly on the first `bondHost` after a fresh window, with an
+   * immediate retry then succeeding. Poll until the window reports live.
+   */
+  for (let i = 0; i < 20; i++) {
+    const now = await windowStatus(acc);
+    if (now.found && now.live && now.remainingTxs >= BigInt(need.txs) && now.remainingValue >= cost) return;
+    await new Promise((r) => setTimeout(r, 1_500));
+  }
+  throw new Error(`EVM window for ${acc.cosmos} did not become live within 30 s of opening`);
 }
 
 export interface EvmCall {
@@ -155,7 +172,7 @@ export async function evmWrite(acc: UnifiedAccount, call: EvmCall, label: string
       type: "legacy",
       chain: diana,
     } as any);
-    const rc = await publicClient.waitForTransactionReceipt({ hash, timeout: 120_000 });
+    const rc = await publicClient.waitForTransactionReceipt({ hash, timeout: 180_000 });
     if (rc.status !== "success") throw new Error(`${label}: EVM tx ${hash} reverted`);
     evidence(`evm:${label}`, hash, { from: acc.evm, to: call.address, gasUsed: rc.gasUsed.toString() });
     return rc;

@@ -5,6 +5,8 @@ import { InboxFeed } from "@lazarus/core/feed";
 import { Mirror } from "@lazarus/core/mirror";
 import { logger } from "@lazarus/core/log";
 import { makeRest } from "@lazarus/core/rest";
+import { sealKeysOf } from "@lazarus/core/seal";
+import { makeLLM } from "@lazarus/core/llm";
 import { BlobStore } from "./blobs.js";
 import { startHttp } from "./http.js";
 import { Daemon } from "./daemon.js";
@@ -19,7 +21,19 @@ const token = peerToken();
 const blobs = new BlobStore(join(stateDir(`host-${role}`), "blobs"));
 const feed = new InboxFeed(undefined, `host-${role}`);
 const mirror = new Mirror(feed);
-const daemon = new Daemon({ role, me, peers, token, blobs, feed, mirror, log });
+const daemon = new Daemon({
+  role,
+  me,
+  peers,
+  token,
+  blobs,
+  feed,
+  mirror,
+  log,
+  sealKeys: sealKeysOf(role),
+  llm: makeLLM(),
+  contentUrl: process.env.LZ_CONTENT_URL ?? "http://127.0.0.1:7200",
+});
 
 await startHttp({ port: peers[role].port, token, blobs, status: () => daemon.status() });
 log("start", { role, evm: me.evm, qor: me.cosmos, port: peers[role].port });
