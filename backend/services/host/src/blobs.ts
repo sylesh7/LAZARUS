@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Hex } from "viem";
 
@@ -22,6 +22,11 @@ export class BlobStore {
   get(commit: string): Uint8Array | undefined {
     const p = this.path(commit.toLowerCase());
     return existsSync(p) ? new Uint8Array(readFileSync(p)) : undefined;
+  }
+  /** Forget (P29): the blob is gone from this host. The MEMKEY envelope on chain is not. */
+  remove(commit: string): void {
+    const p = this.path(commit.toLowerCase());
+    if (existsSync(p)) unlinkSync(p);
   }
   has(commit: string): boolean {
     return existsSync(this.path(commit.toLowerCase()));

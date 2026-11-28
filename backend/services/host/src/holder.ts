@@ -238,9 +238,52 @@ export class HolderRunner {
     }
   }
 
-  /** Phase 29 fills these in. */
-  async rotateMemoryKey(_o: AgentObservation): Promise<void> {}
-  async shredMemEpoch(_mem: bigint): Promise<void> {}
+  /** New memory epoch, sealed to the owner + every host; later checkpoints use it. */
+  async rotateMemoryKey(o: AgentObservation): Promise<void> {
+    this.ek = newMemKey(maxMemEpoch(this.d.feed, this.d.agentId) + 1n);
+    const owner = await account("OWNER");
+    const kems = [await kemKeyOf(owner.evm), ...(await Promise.all(o.view.hosts.map((h) => kemKeyOf(h))))];
+    const posts = memKeyPosts(this.d.agentId, this.ek, kems);
+    await sendNative(
+      this.d.me,
+      posts.map((data) => postRollupDataMsg({ poster: this.d.me.cosmos, rollupId: ROLLUP_ID, data }) as Msg),
+      { gas: posts.length * Number(process.env.LZ_GAS_POST ?? 700_000) },
+    );
+    this.d.log("memkey-rotated", { agentId: this.d.agentId, memEpoch: this.ek.epoch });
+  }
+
+  /**
+   * Delete every blob of checkpoints sealed under `mem`, here and on every peer.
+   *
+   * What this guarantees: our hosts hold no ciphertext of that period and new
+   * checkpoints never contain it. What it does NOT: the MEMKEY envelopes for
+   * the old epoch stay on chain, so anyone who kept a copy of an old blob AND
+   * holds a recipient's ML-KEM secret can still read their copy. Forget cannot
+   * erase what someone already took. (Stated in docs/LIMITS.md.)
+   */
+  async shredMemEpoch(mem: bigint): Promise<void> {
+    const commits = this.d.feed
+      .postsOf(this.d.agentId)
+      .filter((e) => e.post?.kind === "CHECKPOINT" && e.post.body.memEpoch === mem)
+      .map((e) => e.post!.body.blobCommit as string);
+    let peerDeletes = 0;
+    for (const c of commits) {
+      this.d.blobs.remove(c);
+      for (const [role, p] of Object.entries(this.d.peers)) {
+        if (role === this.d.role) continue;
+        const r = await fetch(`${p.url}/blobs/${c}`, {
+          method: "DELETE",
+          headers: { "x-lazarus-token": this.d.token },
+          signal: AbortSignal.timeout(5_000),
+        }).catch(() => undefined);
+        if (r?.ok) peerDeletes++;
+      }
+    }
+    // An unreachable peer keeps its copy: the shred is best-effort by
+    // construction, and the gate checks every REACHABLE host. Log the count so
+    // a partial shred is visible rather than silent.
+    this.d.log("shredded", { agentId: this.d.agentId, memEpoch: mem, blobs: commits.length, peerDeletes });
+  }
 
   async checkpoint(): Promise<void> {
     if (!this.runtime || !this.ek) return;

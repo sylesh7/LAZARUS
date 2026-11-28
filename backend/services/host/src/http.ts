@@ -31,6 +31,14 @@ export async function startHttp(opts: {
     return reply.type("application/octet-stream").send(Buffer.from(b));
   });
 
+  // Forget (P29): the holder calls this on every peer after a FORGET action.
+  // Peer-token only — a blob is ciphertext, but deleting one is still a write.
+  app.delete<{ Params: { commit: string } }>("/blobs/:commit", async (req, reply) => {
+    if (!authed(req.headers)) return reply.code(401).send({ error: "token" });
+    opts.blobs.remove(req.params.commit);
+    return { ok: true };
+  });
+
   /**
    * The demo kill switch. Guarded twice: it does not exist unless
    * LZ_ALLOW_DIE=1, and it still needs the peer token. 137 is what SIGKILL
