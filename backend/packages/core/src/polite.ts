@@ -1,3 +1,8 @@
+// Side-effect import: env.ts runs loadDotEnv(), and MIN_GAP_MS below is read at
+// module load — without this, a module graph that reaches polite.ts first would
+// use the built-in default and ignore backend/.env. See D11.
+import "./env.js";
+
 /**
  * fetch for the public QoreChain endpoints: requests from one process are spaced
  * (≈7 req/s), and 429/5xx/network errors are retried with exponential backoff,

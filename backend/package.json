@@ -25,7 +25,9 @@
     "receipt": "tsx scripts/receipt.ts",
     "hosts:init": "tsx scripts/hosts-init.ts",
     "host": "pnpm --filter @lazarus/host start --",
-    "hosts:local": "tsx scripts/run-hosts.ts"
+    "hosts:local": "tsx scripts/run-hosts.ts",
+    "content": "pnpm --filter @lazarus/content start",
+    "llm:test": "tsx scripts/llm-test.ts"
   },
   "dependencies": {
     "@cosmjs/stargate": "0.39.0",

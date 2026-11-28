@@ -11,6 +11,14 @@ import type { FeedEntry, InboxFeed } from "./feed.js";
 export class Mirror {
   readonly ledger = new QledgerLedger();
   readonly withdrawals: (QledgerWithdrawal & { seq: bigint })[] = [];
+  /**
+   * Inbox sequences whose entry actually CHANGED the ledger. A transfer,
+   * withdrawal or deposit that executes moves the state root; a no-op (stale
+   * nonce, insufficient balance, a non-LAZARUS payload) leaves it equal. Even a
+   * self-transfer bumps the nonce, so it counts. The content service uses this
+   * to refuse a payment that was posted but never executed.
+   */
+  readonly executed = new Set<bigint>();
   private applied = 0n;
 
   constructor(private readonly feed: InboxFeed, private readonly rollupId: string = ROLLUP_ID) {}
@@ -25,9 +33,12 @@ export class Mirror {
   }
 
   private apply(e: FeedEntry): void {
+    const before = this.ledger.root();
     const res = executeQledger({ chainId: NET.chainId, rollupId: this.rollupId }, this.ledger, [
       { height: e.height, poster: e.poster, payload: e.payload },
     ]);
+    const after = this.ledger.root();
+    if (Buffer.compare(Buffer.from(before), Buffer.from(after)) !== 0) this.executed.add(e.seq);
     for (const w of res.withdrawals) this.withdrawals.push({ ...w, seq: e.seq });
     this.applied = e.seq;
   }
