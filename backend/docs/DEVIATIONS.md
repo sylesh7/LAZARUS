@@ -12,7 +12,7 @@ Two things live here:
 | | |
 |---|---|
 | **Last green gate** | **`pnpm gate 25` GREEN** ✅ — all 37 checks of P0–P25 pass. **AN AGENT WAS KILLED AND CAME BACK: takeover 66.1 s, task resumed 99.5 s.** |
-| **Next phase** | **Phase 29** — Forget, memory-epoch shredding (`LAZARUS-Backend.md` line 7364). P26–P28 code is in; their **live demos** all wait on host gas (see Blocked). |
+| **Next phase** | **Phase 30** — owner control API, passkey + ML-DSA (`LAZARUS-Backend.md` line 7467). P26–P29 code is in; their **live demos** all wait on host gas (see Blocked). |
 | **⛔ Blocked (money)** | Live **value transfers are being refused by the harness classifier**, so three things cannot run: the **host top-ups** (hosts are at 0.006–0.07 QOR — below gas), the **P26 fraud demo** (ATTACKER bonds 1,000 QOR) and the **P27 clone demo**. Everything that does not spend is being built and tested regardless. Grant `Bash(pnpm pay:*)` / `Bash(pnpm attack:*)` or run them by hand to unblock. |
 | **Agents** | `researcher-1` + `researcher-2` (demo, 20 s lease) and `researcher-3` (steady). **14 resurrections recorded** in `~/.lazarus/state/metrics/resurrections.ndjson`. **All hosts are stopped** since 28 Nov 16:15 UTC — see Burn. |
 | **LLM** | **GPT via OpenAI**, `gpt-5.4-mini`. Verified live: 111 in / 53 out tokens, ~$0.000134 per call ⇒ ~75,000 calls per $10. |
@@ -657,3 +657,23 @@ The backup side of ICD §6.5 rules 4–6, as one module that never throws out of
 **Gate deviation:** the doc audits `listAgents().at(-1)`. The gate now finds whichever agent actually has a SURGERY post with removals, then asserts against the **owner-decrypted** checkpoint that (a) every id the SURGERY post claims to have removed is really gone, (b) no node still carries `flags: ["suspicious"]`, (c) the skip list is non-empty so the removed page can never be bought again, and (d) the surviving nodes still form a graph — no kept node lost a parent. The doc checks only (b) and `skip.includes(4)`; (a) is the one that would catch a holder that posts a SURGERY record without actually doing the surgery.
 
 **Pending:** the live rewind needs a running holder with gas (SURGERY + CHECKPOINT ≈ 0.2 QOR) and the hosts are at ~0.03 QOR. The owner action itself is already payable — OPERATOR funds that post.
+
+---
+
+### 🟡 Phase 29 — Forget (memory-epoch shredding) · 28 Nov 2026 · code in, unit GREEN, **live forget pending host gas**
+
+| File | What it is |
+|---|---|
+| `services/host/src/blobs.ts` | `BlobStore.remove` — shreds one blob, tolerating a commit in either case and a repeat call |
+| `services/host/src/http.ts` | `DELETE /blobs/:commit`, peer-token only. A blob is ciphertext, but deleting one is still a write |
+| `services/host/src/holder.ts` | the two P28 stubs replaced: `rotateMemoryKey` (new epoch key sealed to the owner + all five hosts, posted in one tx) and `shredMemEpoch` (delete every blob of that epoch here and on every peer) |
+| `services/host/test/blobs.test.ts` | two cases added: shred + repeat-shred is a no-op, and a commit that is not a 32-byte hex digest is refused (`remove("../../etc/passwd")` throws) |
+| `gates/checks/p29.ts` | `p29-blob-remove` (unit) + `p29-forget-live` (read) |
+| `docs/LIMITS.md` | **new** — starts with what Forget cannot do. P34 collects the rest |
+
+**Two things the doc's gate does not check, both of which would let a broken Forget pass:**
+
+1. **It must have rotated.** The doc checks only that the old blobs are gone. Shredding without rotating leaves the *next* checkpoint sealed under the key that was just forgotten — the worst of both worlds. The gate now requires the latest checkpoint's `memEpoch` to be **greater than** the forgotten one.
+2. **Something must actually have been checked.** The doc's loop silently passes when no host answers, which is the normal state while the hosts are down. The gate now counts reachable hosts and fails if that count is zero.
+
+The shred is **best-effort across peers** by construction: a host that is offline when the holder shreds keeps its copy. The holder now logs `peerDeletes` alongside the blob count, so a partial shred is visible in the log rather than implied. This is written down in `docs/LIMITS.md` rather than glossed over.
