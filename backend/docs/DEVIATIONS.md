@@ -11,8 +11,8 @@ Two things live here:
 
 | | |
 |---|---|
-| **Last green gate** | **`pnpm gate 23` GREEN** ✅ — all 34 checks of P0–P23 pass. **A LIVE AGENT COMPLETED ITS TASK.** |
-| **Next phase** | **Phase 24** — takeover protocol: requests, approvals, shard release (`LAZARUS-Backend.md` line 6269). |
+| **Last green gate** | **`pnpm gate 24` GREEN** ✅ — all 35 checks of P0–P24 pass. **A LIVE AGENT COMPLETED ITS TASK.** |
+| **Next phase** | **Phase 25** — resurrection, live: kill the holder, watch the agent come back (`LAZARUS-Backend.md` line 6600). |
 | **Agents** | `researcher-1` + `researcher-2` (demo profile) **dead — kept as takeover subjects for P24/P25**. `researcher-3` (steady) alive, task complete, heartbeating. |
 | **LLM** | **GPT via OpenAI**, `gpt-5.4-mini`. Verified live: 111 in / 53 out tokens, ~$0.000134 per call ⇒ ~75,000 calls per $10. |
 | **Services running** | hosts A/B/C (7101–7103), content (7200). Operator runs on demand. |
@@ -62,7 +62,7 @@ Gates are **cumulative**: `pnpm gate 12` re-runs every check of P0…P12. Never 
 | | 21 · Agent runtime, memory graph, LLM, paid content | 5134 | ✅ |
 | | 22 · Memory vault (epoch keys, encrypted checkpoints) | 5554 | ✅ |
 | | 23 · Genesis, host bonds, holder runs the task | 5948 | ✅ |
-| | 24 · Takeover protocol (requests, approvals, shard release) | 6269 | ⬜ |
+| | 24 · Takeover protocol (requests, approvals, shard release) | 6269 | ✅ |
 | | 25 · **Resurrection, live** — the money demo | 6600 | ⬜ |
 | **PART D — Watchtower** (2) | | | |
 | | 26 · Batch watchtower (fraud challenge, slash 1,000 QOR) | 6762 | ⬜ |
@@ -480,3 +480,72 @@ That closes the full money path: **L1 deposit → L2 transfer → anchored batch
 
 - **single-instance PID lock** at `~/.lazarus/state/operator/operator.pid`, checked with `process.kill(pid, 0)` so a stale file from a crash does not block startup; released on `exit`/`SIGINT`/`SIGTERM`. A second instance now logs `refusing-to-start` and exits. **Verified both ways:** the second instance refused, and the pid file was cleaned on normal exit.
 - **`LZ_OPERATOR_ROUNDS`** (0 = forever) so a scripted or gated run is bounded and exits by itself instead of being orphaned. macOS has no `timeout`.
+
+### ✅ Phase 18 — Host daemon skeleton · 28 Nov 2026 · `pnpm gate 18` GREEN
+
+Five addressable hosts, each a Fastify service with a peer-authenticated blob store. Hosts A–E are the five Shamir shareholders; the blob store is where encrypted checkpoints are replicated so that the host which takes over can actually read the state it inherits.
+
+| File | What it is |
+|---|---|
+| `services/host/src/blobs.ts` | content-addressed store under `~/.lazarus/state/host-<role>/blobs/`, keyed by the QoreSeal **ciphertext commitment** — so a blob can be validated against the on-chain `blobCommit` before it is trusted |
+| `services/host/src/http.ts` | `/health`, `/blob/:commit` (GET/PUT), `/agents` — every mutating route behind a bearer `LZ_PEER_TOKEN`; a wrong token is 401 and logged |
+| `services/host/src/daemon.ts` | the tick loop: sync the inbox, read the tip, then one `Supervisor.tick` per known agent, each wrapped so one agent's error cannot stop the others |
+| `services/host/src/main.ts` | `pnpm host --role HOST_A --port 7101`; loads the role's account + QoreSeal keys and starts both the HTTP side and the loop |
+| `packages/core/src/peers.ts` | `Peers` — the peer table from `~/.lazarus/hosts.json`, with `fetchBlob` (first peer that has it wins) and `pushBlob` (best effort to all) |
+| `scripts/hosts-init.ts`, `scripts/run-hosts.ts` | write `hosts.json`; run all five locally |
+| `gates/checks/p18.ts` | `p18-blobs-unit` (store round-trip + rejection of a mismatched commit), `p18-hosts-up` (all five `/health` answer) |
+
+### ✅ Phases 19 + 20 — The lease engine, heartbeats, self-fencing · 28 Nov 2026 · `pnpm gate 20` GREEN
+
+ICD §6.5 rules 1–4 and 7 as **pure functions with no I/O**, so they are table-testable; then the live heartbeat loop on top.
+
+| File | What it is |
+|---|---|
+| `packages/core/src/lease.ts` | `leaseOf` (rules 1–3 + pause), `rankOf` (rule 4 ordering), `mayRequest` (rule 4 timing, **skipping ranks held by slashed hosts** so one slashed backup cannot stall a resurrection), `shouldFence` (rule 7). The rules that matter: a heartbeat landing **after** expiry never revives a dead lease, and an over-long `leaseUntil` claim is ignored rather than rejected |
+| `packages/core/src/observe.ts` | the single shared read path — one `AgentObservation` per agent per tick (chain view + lease + verified heartbeats + owner actions + slashed set), with per-post signature caching since inbox entries never change |
+| `services/host/src/heartbeat.ts` | `Heartbeater.maybeBeat` — signs `dHb` with ML-DSA-87, posts to the inbox, and tracks `lastPostedLeaseUntil` so rule 7 can tell "my beat has not landed yet" apart from "the lease really is expiring" |
+| `services/host/src/supervisor.ts` | the state machine: `BACKUP` / `HOLDER` / `FENCED` / `CANDIDATE` / `RETIRED` |
+| `packages/core/test/lease.test.ts` | the rule table, including the two cases above and the rank-skipping of slashed hosts |
+| `scripts/calibrate-gas.ts` | `pnpm calibrate` — simulates a real 4,901-byte heartbeat post and writes `LZ_GAS_POST`. **Measured: 382,535 gas, 0.1236 QOR per heartbeat.** This is where the burn-rate numbers come from |
+| `gates/checks/p19.ts`, `p20.ts` | `p19-lease` (unit), `p20-calibrate` (gas file present and sane) |
+
+### ✅ Phase 21 — Agent runtime, memory graph, GPT, paid content · 28 Nov 2026 · `pnpm gate 21` GREEN
+
+The agent does something worth resurrecting: it **pays for each page on L2 with its own post-quantum wallet**, summarises it with a real LLM, and records provenance.
+
+| File | What it is |
+|---|---|
+| `packages/core/src/llm.ts` | three providers behind one interface — `openai` (what we use), `anthropic`, `mock`. **D10/D11.** Reasoning models (`gpt-5*`, `o1`/`o3`/`o4`) need `max_completion_tokens` instead of `max_tokens` and **reject a custom `temperature` outright**, so neither is sent blind |
+| `packages/core/src/memory.ts` | the memory graph: nodes with `sourceUrl` + `trust`, a Merkle `graphRoot`, and the taint edges P28's Surgical Rewind walks |
+| `services/host/src/runtime.ts` | the task loop — `step()` buys the next page (L2 transfer), fetches it with the payment receipt, summarises it, and adds a node. **Prompt-injection defence:** page text is passed as *data* with an explicit instruction that it is untrusted; a page that tries to issue instructions is recorded as `suspicious-source` and its trust drops |
+| `services/content/src/main.ts`, `pages.ts` | the paid content service on 7200 — six pages, each requiring an on-L2 payment, **page 4 deliberately carrying a prompt injection** so the defence is tested rather than asserted |
+| `scripts/llm-test.ts` | `pnpm llm:test` — prints the **resolved** provider and model, not the configured one. This is what exposed D11 |
+| `gates/checks/p21.ts` | `p21-runtime-unit`, `p21-content-up` |
+
+### ✅ Phases 22 + 23 — Memory vault, genesis, **a live agent finished its task** · 28 Nov 2026 · `pnpm gate 23` GREEN (34/34)
+
+| File | What it is |
+|---|---|
+| `packages/core/src/vault.ts` | memory epoch keys, `sealCheckpoint` / `openCheckpointBlob`, `latestCheckpoint`, and **`expectedCheckpoint`** — the function every approver recomputes independently so a candidate cannot start a takeover from a checkpoint of its choosing (ICD §6.5 rule 5). Also `sealSeedToSelf` / `openSeedFromSelf`, and `trustedGenesis`, which only trusts a GENESIS post whose `registerTx` really emitted `AgentRegistered` **on our contract** |
+| `packages/core/src/genesis.ts` | `createAgent` — new wallet seed, Shamir 3-of-5 to the five hosts, a HANDOFF deal (index 255) so the first holder can run, register on chain, fund the L2 wallet, post GENESIS. **D12:** the record is persisted *before* the fallible bonding step, and `bondHosts` is separately idempotent |
+| `services/host/src/holder.ts` | `HolderRunner` — loads the seed, **verifies `walletAccountId(seed)` against the on-chain wallet before using it**, mints a memory epoch, restores from the last checkpoint (fetching the blob from peers when it is not local), and steps the runtime without blocking the heartbeat tick |
+| `scripts/genesis.ts`, `bond-hosts.ts`, `agent-sync.ts` | create an agent; repair bonds; rebuild a local record for an agent already registered on chain (D12 recovery) |
+| `gates/checks/p22.ts`, `p23.ts` | `p22-vault-unit`; `p23-agent-live` asserts a live agent reached `task-done` — using `listAgents().at(-1)`, since the earlier agents are deliberately dead |
+
+**The milestone.** `researcher-3` ran end to end on live Diana: bought all 6 pages on L2 with its own ML-DSA-44 wallet, summarised each with GPT, **flagged page 4's injection**, wrote 7 encrypted checkpoints each replicated to peers, reached `task-done`, and heartbeat 15× at ~27 s with no fencing.
+
+Running it for real is what found **D12, D13, D14 and D15** — four bugs no amount of re-reading would have produced.
+
+### ✅ Phase 24 — Takeover protocol: requests, approvals, shard release · 28 Nov 2026 · `pnpm gate 24` GREEN (35/35)
+
+The backup side of ICD §6.5 rules 4–6, as one module that never throws out of its tick.
+
+| File | What it is |
+|---|---|
+| `services/host/src/takeover.ts` | `Takeover` — **approver side**: for each `TAKEOVER_REQUEST` for `epoch+1`, re-derive the answer from its *own* replay and reject anything that does not match (poster ≠ candidate, candidate not an eligible host, wrong start checkpoint, no new wallet, already approved a different candidate inside the timeout, or `mayRequest` false **at the request's own inclusion height** rather than at now). On acceptance it posts an `APPROVAL` signed with ML-DSA-87 plus a `SHARD_RELEASE` — its Shamir share re-sealed to the candidate's **on-chain ML-KEM key**, under a `release`-phase purpose string so a deal envelope can never be replayed as a release. **Candidate side**: mint a fresh wallet seed and seal it to self *before* requesting, collect `THRESHOLD-1` approvals each with a matching release, rebuild the old seed **in memory**, then (1) deal fresh shares of the *new* seed, (2) `recordTakeover` on chain, (3) move the funds with the old key, (4) post a signed `RESURRECTION` certificate |
+| `services/host/test/takeover.test.ts` | the two pieces that decide correctness offline: deal → open → re-seal to candidate → open → rebuild → **verify against the committed wallet**, and `mayRequest` rank-2 timing (false at 116, true at 122) |
+| `gates/checks/p24.ts` | `p24-takeover-unit` |
+
+**Three ordering decisions worth keeping.** Fresh shares are dealt **before** the on-chain fence, so the new wallet is recoverable even if the candidate dies between the two — the reverse order creates a window where an agent is alive on chain with an unrecoverable wallet. The old seed is rebuilt **before** anything irreversible, and `rebuildSeed` verifies it against the on-chain wallet, so a bad or malicious share fails loudly instead of producing a key that signs nothing. And a lost race (`recordTakeover` reverting because someone else won) clears the attempt and returns quietly — it is a normal outcome of a correct protocol, not an error.
+
+**Tiny fix to the doc's listing:** the self-request branch (`cand === me`) pushes to `handled` without saving, so after a restart the host re-walks its own request every tick. Added the `save()`. Likewise the stale-attempt branch tested `attempt.epoch <= o.view.epoch` twice; the inner test only needs the holder check.
