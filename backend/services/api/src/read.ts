@@ -89,6 +89,7 @@ export async function summarize(feed: InboxFeed, mirror: Mirror, agentId: Hex): 
     step: lastCk ? Number(lastCk.post!.body.taskStep) : 0,
     done: false, // filled in by /v1/agents/:id from the decrypted checkpoint
     hosts,
+    ownerKeyHash: o.view.ownerKeyHash,
     wallet: o.view.wallet,
     threshold: o.view.threshold,
     leaseBlocks: o.view.leaseBlocks.toString(),

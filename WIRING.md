@@ -12,6 +12,7 @@ Frontend: built by sylesh7 against a mock layer (`frontend/mock/`).
 | **API base** | `http://localhost:7300` (`NEXT_PUBLIC_LZ_API`) |
 | **Mock switch** | `NEXT_PUBLIC_LZ_MOCK=1` turns the mock layer on. Unset/`0` ⇒ real API, and every `if (MOCK)` branch plus its `import("@/mock/…")` is dropped from the bundle |
 | **Contract** | `services/api/src/types.ts` is the single source of truth; `frontend/lib/types.ts` holds a marked copy |
+| **Contract check** | `cd frontend && npm run contract` ⇒ **12/12 PASS** against the live API |
 | **Next page to wire** | **Agents list** (`app/(app)/agents/page.tsx`) |
 
 ---
@@ -78,3 +79,51 @@ console down because a side service hiccuped.
 demo puts into `task.skip`, so the memory graph can label it by title instead of
 a bare number. `/v1/batches` now returns 9 keys, and the rejected fraud batch
 reads `{index: 2, status: "rejected", txCount: 64, submittedAt: 10926871}`.
+
+---
+
+## ✅ Commit 2 — `ownerKeyHash`, and the frontend's checker goes 12/12
+
+`frontend/scripts/contract.mjs` (written by sylesh7) validates every response
+against `lib/types.ts`. Run against the live API it was **11/12**, failing:
+
+```
+✗ [F7] agent detail: missing "ownerKeyHash"
+```
+
+A real contract drift, and **the frontend was the correct side.** The backend's
+`AgentDetail` never declared `ownerKeyHash`; the frontend had added it to its
+copy. It is needed: `/v1/actions/prepare` returns 403 *"this owner does not own
+that agent"* when the agent's on-chain owner key hash does not match the
+registered owner (`actions.ts:33`). That is the right rejection, but a poor
+thing for a user to discover by clicking — the console should disable owner
+controls for an agent that is not theirs. So the field is now served.
+
+| File | What changed |
+|---|---|
+| `backend/services/api/src/types.ts` | `ownerKeyHash` added to `AgentDetail`, with why |
+| `backend/services/api/src/read.ts` | `summarize()` returns `o.view.ownerKeyHash` (already read from the contract, just not forwarded) |
+
+**`npm run contract` ⇒ 12/12**, including the SSE stream and the new catalog.
+
+### Local setup for whoever runs this next
+
+`frontend/.env.local` is gitignored, so create it:
+
+```
+NEXT_PUBLIC_LZ_API=http://localhost:7300
+NEXT_PUBLIC_LZ_REPO=https://github.com/sylesh7/LAZARUS
+```
+
+**Do not set `NEXT_PUBLIC_LZ_MOCK`.** Setting it to `1` restores the mock layer;
+unset or `0` uses the live API. Frontend deps install with **npm**
+(`package-lock.json`), not pnpm — the backend is the pnpm workspace.
+
+Services that must be up for the console to work:
+
+| Service | Port | Needed for |
+|---|---|---|
+| `pnpm api` | 7300 | everything |
+| `pnpm content` | 7200 | `/v1/catalog` (page picker, source titles) |
+| `pnpm hosts:local` | 7101–7105 | host state, `/status`, blob reads, memory |
+| `pnpm watchtower` | — | fraud + equivocation watching |
