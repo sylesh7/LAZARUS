@@ -217,6 +217,15 @@ export function readRoutes(app: FastifyInstance, feed: InboxFeed) {
     return list.map((b) => ({
       index: b.batchIndex,
       status: b.status,
+      // `txCount` is how many L2 transactions the batch settled, and
+      // `submittedAt`/`finalizedAt` are BLOCK HEIGHTS, not timestamps (BatchView
+      // documents that releases before 0.6.0 got this wrong and broke every
+      // challenge deadline). The rollup page needs all three to show how long a
+      // batch has left in its challenge window, so they are served rather than
+      // dropped.
+      txCount: b.txCount,
+      submittedAt: b.submittedAt,
+      finalizedAt: b.finalizedAt,
       inboxStart: b.inboxStart,
       inboxEnd: b.inboxEnd,
       stateRoot: b.stateRoot,
@@ -259,4 +268,30 @@ export function readRoutes(app: FastifyInstance, feed: InboxFeed) {
       ? readFileSync(EVIDENCE_FILE, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l))
       : [],
   );
+
+  /**
+   * The paid page catalog, proxied from the content service.
+   *
+   * The UI needs it to let the owner choose which pages a new agent should read
+   * (`/v1/agents/prepare` takes `pages: number[]`), and to label a memory node's
+   * source by title instead of a bare page number. It is proxied rather than
+   * re-declared here so there is ONE source of truth: the service that actually
+   * sells the pages and sets `priceUqor`. A copy in the API would drift the
+   * moment a page or a price changed, and the UI would quote the wrong figure.
+   *
+   * The content service is not public, so a failure returns an empty catalog
+   * with the reason rather than a 500 — the page picker degrades to "no pages
+   * available" instead of taking the whole owner console down with it.
+   */
+  app.get("/v1/catalog", async (_req, reply) => {
+    const base = (process.env.LZ_CONTENT_URL ?? "http://127.0.0.1:7200").replace(/\/$/, "");
+    try {
+      const r = await fetch(`${base}/catalog`, { signal: AbortSignal.timeout(5_000) });
+      if (!r.ok) throw new Error(`content service HTTP ${r.status}`);
+      return await r.json();
+    } catch (e: any) {
+      reply.code(200);
+      return { provider: "", priceUqor: "0", pages: [], error: `catalog unavailable: ${String(e?.message ?? e)}` };
+    }
+  });
 }

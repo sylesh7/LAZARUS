@@ -88,3 +88,15 @@ export interface VoiceReply {
   /** The frontend turns this into /v1/actions/prepare + Touch ID. Voice never acts on its own. */
   proposal?: { kind: string; agentId?: string; args?: Record<string, unknown> };
 }
+
+/**
+ * The paid page catalog, as `/v1/catalog` serves it (proxied from the content
+ * service). `error` is set instead of a non-200 when the content service cannot
+ * be reached, so the page picker can degrade without failing the console.
+ */
+export interface Catalog {
+  provider: string;
+  priceUqor: string;
+  pages: { id: number; title: string }[];
+  error?: string;
+}
