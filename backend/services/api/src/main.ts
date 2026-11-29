@@ -1,4 +1,5 @@
 import Fastify from "fastify";
+import { syncSoft } from "./soft.js";
 import cors from "@fastify/cors";
 import { InboxFeed } from "@lazarus/core/feed";
 import { ownerRoutes, ORIGINS } from "./owner.js";
@@ -11,7 +12,8 @@ import { demoRoutes } from "./demo.js";
 const app = Fastify({ logger: { level: "info" }, bodyLimit: 1024 * 1024 });
 await app.register(cors, { origin: ORIGINS, credentials: false });
 const feed = new InboxFeed(undefined, "api");
-await feed.sync();
+// Startup must not depend on a readable chain, or the port never binds.
+await syncSoft(feed);
 
 app.get("/health", async () => ({ ok: true, rpId: process.env.LZ_RP_ID ?? "localhost", origins: ORIGINS }));
 ownerRoutes(app);

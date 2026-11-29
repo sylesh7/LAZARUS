@@ -3,3 +3,6 @@ node_modules/
 *.log
 
 .claude/settings.local.json
+
+# Next.js codegen for AI agents (regenerated on dev)
+frontend/AGENTS.md

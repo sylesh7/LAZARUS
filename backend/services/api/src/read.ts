@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
+import { syncSoft } from "./soft.js";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
 import { keccak256, type Hex } from "viem";
@@ -171,14 +172,14 @@ export function readRoutes(app: FastifyInstance, feed: InboxFeed) {
   }));
 
   app.get("/v1/agents", async () => {
-    await feed.sync();
+    await syncSoft(feed, app.log);
     const out: AgentSummary[] = [];
     for (const a of listAgents()) out.push(await summarize(feed, mirror, a.agentId));
     return out;
   });
 
   app.get<{ Params: { id: Hex } }>("/v1/agents/:id", async (req) => {
-    await feed.sync();
+    await syncSoft(feed, app.log);
     const d = await summarize(feed, mirror, req.params.id);
     const mem = await memoryOf(feed, req.params.id);
     d.suspicious = (mem.nodes ?? []).filter((n: any) => n.flags.includes("suspicious")).map((n: any) => ({ nodeId: n.id, preview: n.preview }));
@@ -187,12 +188,12 @@ export function readRoutes(app: FastifyInstance, feed: InboxFeed) {
   });
 
   app.get<{ Params: { id: Hex } }>("/v1/agents/:id/memory", async (req) => {
-    await feed.sync();
+    await syncSoft(feed, app.log);
     return memoryOf(feed, req.params.id);
   });
 
   app.get<{ Params: { id: Hex }; Querystring: { limit?: string } }>("/v1/agents/:id/timeline", async (req) => {
-    await feed.sync();
+    await syncSoft(feed, app.log);
     const lim = Number(req.query.limit ?? 100);
     const items: TimelineItem[] = [];
     for (const e of feed.postsOf(req.params.id).slice(-lim).reverse()) {

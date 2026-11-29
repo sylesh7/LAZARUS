@@ -104,6 +104,15 @@ export function startEvents(feed: InboxFeed, log: FastifyBaseLogger) {
   const epochs = new Map<string, bigint>();
   const dead = new Set<string>();
   const batchStatus = new Map<number, string>();
+  // D26: the first sweep is HISTORY, not news. `feed.sync()` returns everything
+  // it has not seen before, which on a cold feed (or after the D25 rebuild) is
+  // the entire inbox. Narrating it would replay thousands of old posts into the
+  // live stream, and `report()` would post an on-chain INCIDENT for every
+  // historical resurrection — ~55 here, roughly 5.5 QOR and 55 LLM calls, for
+  // things that happened yesterday. The batch sweep below already guarded this;
+  // the post loop did not, and only escaped it because a persisted feed file
+  // made the first `fresh` small. So the first pass is observed, not announced.
+  let firstSweep = true;
   const loop = async () => {
     for (;;) {
       try {
@@ -111,10 +120,12 @@ export function startEvents(feed: InboxFeed, log: FastifyBaseLogger) {
         const ids = new Set(listAgents().map((a) => a.agentId.toLowerCase()));
         for (const e of fresh) {
           if (!e.post || !ids.has(String(e.post.body.agentId).toLowerCase())) continue;
+          if (firstSweep) continue;
           const n = await narrate(e);
           if (n) emit(n[0], n[1], { seq: e.seq.toString(), height: e.height.toString(), kind: e.post.kind }, e.post.body.agentId);
           await report(e).catch((err: any) => log.warn({ err: String(err?.message ?? err) }, "incident report"));
         }
+        if (firstSweep) log.info({ entries: fresh.length }, "events: first sweep observed, not narrated");
         const tip = BigInt(await makeRest().getLatestHeight());
         for (const a of listAgents()) {
           const v = await getAgent(a.agentId as Hex);
@@ -162,6 +173,7 @@ export function startEvents(feed: InboxFeed, log: FastifyBaseLogger) {
             { index: b.batchIndex, status: b.status },
           );
         }
+        firstSweep = false;
       } catch (err: any) {
         log.warn({ err: String(err?.message ?? err) }, "events loop");
       }

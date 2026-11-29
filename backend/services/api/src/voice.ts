@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { syncSoft } from "./soft.js";
 import type { Hex } from "viem";
 import { makeLLM } from "@lazarus/core/llm";
 import { listAgents } from "@lazarus/core/genesis";
@@ -62,7 +63,7 @@ export function voiceRoutes(app: FastifyInstance, feed: InboxFeed) {
       if ((INTENTS as readonly string[]).includes(w)) intent = w;
     }
     if (!agentId) return { intent, say: "You have no agents yet. Say: create a new agent." };
-    await feed.sync();
+    await syncSoft(feed, app.log);
     const d = await summarize(feed, mirror, agentId);
     const facts = {
       name: d.name,
