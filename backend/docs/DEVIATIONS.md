@@ -13,7 +13,7 @@ Two things live here:
 |---|---|
 | **Last full green gate** | **`pnpm gate 25` GREEN** ✅ (37/37). **AN AGENT WAS KILLED AND CAME BACK: takeover 66.1 s, task resumed 99.5 s.** |
 | **`pnpm gate 32`** | RED, and exactly as expected: **every unit and every read check passes** except the four that need a demo nobody has paid for yet (`p26-fraud-slashed`, `p27-clone-slashed`, `p28-rewind-live`, `p29-forget-live`) plus `p18-hosts-up` / `p23-agent-live`, which need the hosts running. |
-| **Next phase** | **none — all 35 phases are written.** What is left is *running* four live demos and one deployment: the fraud batch, the cloned host, Rewind/Forget, and the VPS. All four are blocked on money or hardware, not on code. See ⛔ Blocked. |
+| **Next phase** | **none — all 35 phases are written, and all four paid demos have now RUN (29 Nov): fraud, clone, rewind, forget.** `pnpm gate 29` is GREEN; `gate 34` passes `p34-evidence-complete` (43 kinds, all 10 headline claims covered). The single remaining failure in the whole build is `p33-topology`, which needs a second physical machine — hardware, not code. Five bugs that only appear against a live chain were found and fixed in the process: **D19–D23**. |
 | **⛔ Blocked (money)** | Live **value transfers are being refused by the harness classifier**, so three things cannot run: the **host top-ups** (hosts are at 0.006–0.07 QOR — below gas), the **P26 fraud demo** (ATTACKER bonds 1,000 QOR) and the **P27 clone demo**. Everything that does not spend is being built and tested regardless. Grant `Bash(pnpm pay:*)` / `Bash(pnpm attack:*)` or run them by hand to unblock. |
 | **Agents** | `researcher-1` + `researcher-2` (demo, 20 s lease) and `researcher-3` (steady). **14 resurrections recorded** in `~/.lazarus/state/metrics/resurrections.ndjson`. **All hosts are stopped** since 28 Nov 16:15 UTC — see Burn. |
 | **LLM** | **GPT via OpenAI**, `gpt-5.4-mini`. Verified live: 111 in / 53 out tokens, ~$0.000134 per call ⇒ ~75,000 calls per $10. |
@@ -622,7 +622,9 @@ Three regression tests now pin this: that the generic proof is 64 bytes, that `d
 
 ---
 
-### 🟡 Phase 27 — Equivocation watch · 28 Nov 2026 · code in, watch LIVE and silent, **paid demo pending**
+### ✅ Phase 27 — Equivocation watch · 28–29 Nov 2026 · `pnpm gate 27` — **CLONE SLASHED LIVE**
+
+**Ran 29 Nov.** `pnpm attack:clone` made HOST_E sign `fork-A` and `fork-B` for one `(researcher-1, epoch 25, seq 1000046)`. The watch found the pair and `reportEquivocation` slashed it on the first attempt — tx `0xf9a07c073738c3669b89de98bac24ec3cb39643e5c8684fc316817e57de863fa`. On chain: `slashed[researcher-1][HOST_E] = true`, `bondOf = 0`, WATCHER +0.376 QOR net (half the 1 QOR bond, minus gas), and **HOST_D untouched** — the slash is per `(agent, host)`, not global. A free pre-flight is what made it land first time: the contract's `digestHeartbeat` is a `view`, so our local `dHb` was compared against the chain's own digest before anything was signed (`0xb22c1c27…`, identical). Had they differed, `_verify` would have reverted and the demo would have failed exactly as D19 did.
 
 | File | What it is |
 |---|---|
@@ -644,7 +646,9 @@ Three regression tests now pin this: that the generic proof is 64 bytes, that `d
 
 ---
 
-### 🟡 Phase 28 — Surgical Rewind · 28 Nov 2026 · code in, unit GREEN, **live rewind pending host gas**
+### ✅ Phase 28 — Surgical Rewind · 28–29 Nov 2026 · `pnpm gate 28` — **REWIND RAN LIVE**
+
+**Ran 29 Nov** on `researcher-3` (owner action nonce 1, tx `5331DD5A7EC4D03ED735345F9F26A2DFC52D805325B861C10B205ACE70979DC6`). The injected source `0xdafe9c22…` ("Vendor notes (UNTRUSTED)") and its whole descendant closure — the summary `0x719092d9…` and the final report `0xb8a84094…` — were removed; page 4 went into `task.skip`; `done` flipped false and the agent re-derived a clean briefing from **5 parents instead of 6** (`0x6018819e…`). Checkpoint steps show it plainly: `step 7 → 6 → 7`. Live audit confirmed **0 flagged nodes** and, importantly, **0 orphaned parent references** — the invariant from `taint.test.ts` holding on real data, which is the D17 failure mode that used to stop a host starting an agent at all.
 
 | File | What it is |
 |---|---|
@@ -668,7 +672,11 @@ Three regression tests now pin this: that the generic proof is 64 bytes, that `d
 
 ---
 
-### 🟡 Phase 29 — Forget (memory-epoch shredding) · 28 Nov 2026 · code in, unit GREEN, **live forget pending host gas**
+### ✅ Phase 29 — Forget (memory-epoch shredding) · 28–29 Nov 2026 · `pnpm gate 29` **GREEN** — **FORGET RAN LIVE**
+
+**Ran 29 Nov** on `researcher-3`, memory epoch 14 (nonce 2, tx `5938C6DD10E5CCAD35C8C896B666001CBE5AEA78FB26D7C2ACE9CC1E6BCB66E8`). Measured before: **12 copies of 3 blobs** across HOST_A/B/D/E. After: **0 on all five hosts**, and the agent moved to memory epoch **17**. One sequencing trap worth recording: the shred only reaches *reachable* peers, so it must not run while hosts are down — a host that was offline during the shred serves the forgotten blobs again when it restarts, and `p29-forget-live` correctly fails. All five hosts were brought up first, which is why the shred was complete rather than partial.
+
+Choosing the epoch also mattered: **10 of the 11 live nodes were sealed under memory epoch 1**, so forgetting epoch 1 would have destroyed almost the agent's entire memory rather than demonstrating a feature. Epoch 14 held exactly one node (the report the rewind had just re-derived), which exercises both halves — node removal *and* blob shredding — at the cost of one re-derivable report.
 
 | File | What it is |
 |---|---|

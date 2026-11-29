@@ -2,14 +2,14 @@
 
 Network: qorechain-diana (EVM chain 9800). Every row links to the transaction on the explorer.
 
-Generated 2026-11-29T08:58:49.973Z from 1253 recorded transactions across 41 kinds.
+Generated 2026-11-29T09:37:29.756Z from 1267 recorded transactions across 43 kinds.
 
 ## Resurrection timing
 
 Measured runs: **1**. Kill → the new holder's first checkpoint: median **99.5 s** (min 99.5, max 99.5).
 Kill → takeover recorded on chain: median **66.1 s** (min 66.1, max 66.1).
 
-Total resurrections observed by hosts: **54** (`~/.lazarus/state/metrics/resurrections.ndjson`).
+Total resurrections observed by hosts: **55** (`~/.lazarus/state/metrics/resurrections.ndjson`).
 
 ## attacker-bond  ·  1
 
@@ -48,11 +48,10 @@ Total resurrections observed by hosts: **54** (`~/.lazarus/state/metrics/resurre
 |---|---|---|
 | 2026-11-27T20:21:33.271Z | [4F7B21B3A3D2…](https://explore.qore.network/tx/4F7B21B3A3D2A2955E0F6516351E561B9914F3C41A6210281B3CBC62E76A8176) | `{}` |
 
-## evm-window-open  ·  76
+## evm-window-open  ·  77
 
 | when | tx | details |
 |---|---|---|
-| 2026-11-28T13:39:06.633Z | [7AE7109A596E…](https://explore.qore.network/tx/7AE7109A596EF418FD8F83047558CBBFB6291EF0484C5000E1632900AFAED430) | `{"account":"qor1qeq7ph2x67ch6429qzj0kykrlnw94yvj90dl0s","blocks":2000,"maxTxs":10,"maxValueUqor":"130685","allowedTargets":["0x9dcb792febab3b8b03920c307db106fdf` |
 | 2026-11-28T13:39:58.679Z | [EF7E137EC509…](https://explore.qore.network/tx/EF7E137EC50925A955466CE275254537E7E2D4AD367FD019E7D27EB4AFCB6863) | `{"account":"qor1dreegswflp6us2eme2xr43vju26t955aukd978","blocks":2000,"maxTxs":10,"maxValueUqor":"129778","allowedTargets":["0x9dcb792febab3b8b03920c307db106fdf` |
 | 2026-11-28T13:41:02.320Z | [EFAA6D99F2D5…](https://explore.qore.network/tx/EFAA6D99F2D51231CE6FF2884B3154055D836129DF184957C555DF16267D10F1) | `{"account":"qor1zpnrc2262vlmutu97895ldagclrgwzmgr7tyv3","blocks":2000,"maxTxs":10,"maxValueUqor":"129424","allowedTargets":["0x9dcb792febab3b8b03920c307db106fdf` |
 | 2026-11-28T19:49:33.384Z | [8DA4AA3B6099…](https://explore.qore.network/tx/8DA4AA3B60990095A91BD18E86C936885B311CB5A4827F51A58DA4EA8328D2A5) | `{"account":"qor1px0m96qqut0mc7eeaqu8r8h4x2z5qu9pss8xcw","blocks":2000,"maxTxs":10,"maxValueUqor":"94346","allowedTargets":["0x9dcb792febab3b8b03920c307db106fdf8` |
@@ -62,6 +61,7 @@ Total resurrections observed by hosts: **54** (`~/.lazarus/state/metrics/resurre
 | 2026-11-29T08:18:18.735Z | [37184F8E5BF1…](https://explore.qore.network/tx/37184F8E5BF146AD66C1E46876A45F9B0092EA6B1A6A068690C5E6F0083E738B) | `{"account":"qor107g6w9q958u7qa04cuhhgd6ykrf3g73ylj7wvv","blocks":2000,"maxTxs":10,"maxValueUqor":"129647","allowedTargets":["0x9dcb792febab3b8b03920c307db106fdf` |
 | 2026-11-29T08:46:25.093Z | [CD50063B4E3B…](https://explore.qore.network/tx/CD50063B4E3B6AA8F2744996BAE122FC434D34BD40F3ECDF6EB981A5C9D82E1F) | `{"account":"qor1dreegswflp6us2eme2xr43vju26t955aukd978","blocks":2000,"maxTxs":10,"maxValueUqor":"130481","allowedTargets":["0x9dcb792febab3b8b03920c307db106fdf` |
 | 2026-11-29T08:48:00.023Z | [E5CA922292D2…](https://explore.qore.network/tx/E5CA922292D2B60166C8E5C697D29C1EE3E18C21D6FBB9627105A168808CA839) | `{"account":"qor1zpnrc2262vlmutu97895ldagclrgwzmgr7tyv3","blocks":2000,"maxTxs":10,"maxValueUqor":"129889","allowedTargets":["0x9dcb792febab3b8b03920c307db106fdf` |
+| 2026-11-29T09:29:17.564Z | [B5C1AF29C8C7…](https://explore.qore.network/tx/B5C1AF29C8C79BAB6D4D903D92CB3AEB1EAB8D7BFFADED625E5A3264944D175A) | `{"account":"qor1qeq7ph2x67ch6429qzj0kykrlnw94yvj90dl0s","blocks":2000,"maxTxs":10,"maxValueUqor":"130700","allowedTargets":["0x9dcb792febab3b8b03920c307db106fdf` |
 
 ## evm:bond-HOST_A  ·  3
 
@@ -103,11 +103,10 @@ Total resurrections observed by hosts: **54** (`~/.lazarus/state/metrics/resurre
 | 2026-11-28T10:36:31.617Z | [0x1273d08b8a…](https://explore.qore.network/tx/0x1273d08b8af4478d134d458127335d6ccabfd1ff6e42f785c0eb1ca2940e24d4) | `{"from":"0x7485796c94d91cBd09410674d91489ec285C81a3","to":"0x9dcb792febab3b8b03920c307db106fdf8bf9a94","gasUsed":"68427"}` |
 | 2026-11-28T10:46:41.931Z | [0xb5a9f4a21b…](https://explore.qore.network/tx/0xb5a9f4a21b7819e94f45fc56c0b7db3146f5f71d79043e1c4111c10e0246f6f4) | `{"from":"0x7485796c94d91cBd09410674d91489ec285C81a3","to":"0x9dcb792febab3b8b03920c307db106fdf8bf9a94","gasUsed":"68427"}` |
 
-## evm:record-takeover  ·  55
+## evm:record-takeover  ·  56
 
 | when | tx | details |
 |---|---|---|
-| 2026-11-28T13:38:11.283Z | [0x21aee4cde1…](https://explore.qore.network/tx/0x21aee4cde1fc522e98d75c5d53f7665ee99db7f3b9344c79c396ddcf0695be60) | `{"from":"0x68F39441C9F875c82B3BCa8C3aC592E2b4B2d29D","to":"0x9dcb792febab3b8b03920c307db106fdf8bf9a94","gasUsed":"616263"}` |
 | 2026-11-28T13:38:28.692Z | [0x261e347577…](https://explore.qore.network/tx/0x261e347577efd39bbbd4d56c9e3ce17d913d8383a51c129d23c3f05d2439ba6a) | `{"from":"0x7485796c94d91cBd09410674d91489ec285C81a3","to":"0x9dcb792febab3b8b03920c307db106fdf8bf9a94","gasUsed":"620267"}` |
 | 2026-11-28T13:39:09.503Z | [0xf43c95c7d5…](https://explore.qore.network/tx/0xf43c95c7d59ee194676b418627133bd77b951625736703ffa925ebd92c0da7b7) | `{"from":"0x0641E0Dd46D7b17d554500A4fb12c3fcdc5A9192","to":"0x9dcb792febab3b8b03920c307db106fdf8bf9a94","gasUsed":"619538"}` |
 | 2026-11-28T13:40:01.520Z | [0xffdab39af1…](https://explore.qore.network/tx/0xffdab39af177b5d9831b17e3f142aea7ef14e690dc6158f42955bab8b206d580) | `{"from":"0x68F39441C9F875c82B3BCa8C3aC592E2b4B2d29D","to":"0x9dcb792febab3b8b03920c307db106fdf8bf9a94","gasUsed":"615237"}` |
@@ -117,6 +116,7 @@ Total resurrections observed by hosts: **54** (`~/.lazarus/state/metrics/resurre
 | 2026-11-29T08:11:37.599Z | [0x5a5235f09f…](https://explore.qore.network/tx/0x5a5235f09f1828db9fe956648a3d4ba0a864a3b833b0ff1b54e4a7fb14981d98) | `{"from":"0x7485796c94d91cBd09410674d91489ec285C81a3","to":"0x9dcb792febab3b8b03920c307db106fdf8bf9a94","gasUsed":"620387"}` |
 | 2026-11-29T08:18:25.027Z | [0x7c574d0728…](https://explore.qore.network/tx/0x7c574d07285762787dd2e6ce6db96a75978fec1ffa2f1d65c185a095a1a84300) | `{"from":"0x7f91A71405a1f9e075F5c72f743744b0d3147a24","to":"0x9dcb792febab3b8b03920c307db106fdf8bf9a94","gasUsed":"614616"}` |
 | 2026-11-29T08:48:06.291Z | [0x57775d9af9…](https://explore.qore.network/tx/0x57775d9af901ac2ad5e317c79d78b3ea3fd4125c645645aa4797be7b1f2a0427) | `{"from":"0x10663C295A533fBe2f85F1cB4fB7A8c7c6870b68","to":"0x9dcb792febab3b8b03920c307db106fdf8bf9a94","gasUsed":"615760"}` |
+| 2026-11-29T09:29:20.614Z | [0xaf6dcb18d6…](https://explore.qore.network/tx/0xaf6dcb18d68680389762ab4621e8fddd489d313e01d46287676becce30c0effe) | `{"from":"0x0641E0Dd46D7b17d554500A4fb12c3fcdc5A9192","to":"0x9dcb792febab3b8b03920c307db106fdf8bf9a94","gasUsed":"619610"}` |
 
 ## evm:register-agent  ·  3
 
@@ -189,6 +189,12 @@ Total resurrections observed by hosts: **54** (`~/.lazarus/state/metrics/resurre
 | 2026-11-28T10:34:49.440Z | [2D9A6BC44BCA…](https://explore.qore.network/tx/2D9A6BC44BCAFAC196BB7AF8E8035930688E642DFE78F29BE44F4CC3E4A3187D) | `{"agentId":"0xa9edf3ca8e1841ad5dec4d69953bf89dec181f7a32f06dee30c542959d933038","posts":6}` |
 | 2026-11-28T10:43:06.481Z | [80E8E6A76E92…](https://explore.qore.network/tx/80E8E6A76E929CCE91D0549571CA4DCEC585BC344D5556450E5C64A672B6258C) | `{"agentId":"0x41e0c9c90b484e762bb35be889e4ccfa6edf8255dc1ca68ae62621dc21ab2fa0","posts":6}` |
 
+## incident-report  ·  1
+
+| when | tx | details |
+|---|---|---|
+| 2026-11-29T09:09:32.964Z | [9367D4AE4D3E…](https://explore.qore.network/tx/9367D4AE4D3E5225725E7804DDAE65FACF77834D656C5E525E080172AC15DEA2) | `{"agentId":"0x41e0c9c90b484e762bb35be889e4ccfa6edf8255dc1ca68ae62621dc21ab2fa0","reportKind":"surgery","hash":"0xb6562b942b04ffa1b180732106dea2c69db4ef2652e8d89` |
+
 ## kem-register  ·  6
 
 | when | tx | details |
@@ -224,6 +230,12 @@ Total resurrections observed by hosts: **54** (`~/.lazarus/state/metrics/resurre
 |---|---|---|
 | 2026-11-29T08:16:17.139Z | [5331DD5A7EC4…](https://explore.qore.network/tx/5331DD5A7EC4D03ED735345F9F26A2DFC52D805325B861C10B205ACE70979DC6) | `{"agent":"researcher-3","agentId":"0x41e0c9c90b484e762bb35be889e4ccfa6edf8255dc1ca68ae62621dc21ab2fa0","nonce":"1","params":"0x000000000000000000000000000000000` |
 
+## owner-withdraw  ·  1
+
+| when | tx | details |
+|---|---|---|
+| 2026-11-29T09:35:48.878Z | [E26C30F05E9D…](https://explore.qore.network/tx/E26C30F05E9DB96F022B9AE0DF31C308A682E56E1511EC6147B73211500851E0) | `{"agent":"researcher-3","agentId":"0x41e0c9c90b484e762bb35be889e4ccfa6edf8255dc1ca68ae62621dc21ab2fa0","nonce":"3","params":"0x000000000000000000000000000000000` |
+
 ## post-hello  ·  1
 
 | when | tx | details |
@@ -245,7 +257,7 @@ Total resurrections observed by hosts: **54** (`~/.lazarus/state/metrics/resurre
 | 2026-11-27T20:14:27.518Z | [16BB7D95A7DE…](https://explore.qore.network/tx/16BB7D95A7DEF41684E76601D4C0A1A51E36F0495B34C70AD6038DCEFF369683) | `{"role":"PROVIDER"}` |
 | 2026-11-27T20:14:31.958Z | [55C5E0036AF9…](https://explore.qore.network/tx/55C5E0036AF90F40265E104ABE95A618068DF0944A1DB2EDC0FDF4FD5BF1ACA5) | `{"role":"OWNER"}` |
 
-## resurrection  ·  4
+## resurrection  ·  6
 
 | when | tx | details |
 |---|---|---|
@@ -253,12 +265,13 @@ Total resurrections observed by hosts: **54** (`~/.lazarus/state/metrics/resurre
 | 2026-11-29T08:11:52.368Z | [55EE1F8DB592…](https://explore.qore.network/tx/55EE1F8DB5927BE22060A84D6C948AF6CD0F04EFBC483D6409AA53C8F70870F8) | `{"agentId":"0x41e0c9c90b484e762bb35be889e4ccfa6edf8255dc1ca68ae62621dc21ab2fa0","hash":"0xc1638ca5139efa7bee72fb61dee69a1f232f8d8ce300415d71961939b940feb5"}` |
 | 2026-11-29T08:18:38.214Z | [FC50690D023E…](https://explore.qore.network/tx/FC50690D023EE84618EA687E5805A3C74BFD819F6AC620BDE001AFB3BD6200F7) | `{"agentId":"0x41e0c9c90b484e762bb35be889e4ccfa6edf8255dc1ca68ae62621dc21ab2fa0","hash":"0x4529a6b3f6be3605a916ffbc895fcd143f5546583c0b69925de4a26d75d81891"}` |
 | 2026-11-29T08:48:20.274Z | [2E85DE2FD584…](https://explore.qore.network/tx/2E85DE2FD584483C965CF274F1C2AA29421CBF153A895AA82746764B728BA0FF) | `{"agentId":"0x41e0c9c90b484e762bb35be889e4ccfa6edf8255dc1ca68ae62621dc21ab2fa0","hash":"0x316eb5aef0d8a6e6514d0f1f581cc586fcdc3b73a0cc1f7424a3d74a36fe3157"}` |
+| 2026-11-29T09:07:05.586Z | [21C3300E4F35…](https://explore.qore.network/tx/21C3300E4F35732D48F8CC1D47CA2550CCC2AEE0CD874BEA4FC8333CAFA53366) | `{"agentId":"0x41e0c9c90b484e762bb35be889e4ccfa6edf8255dc1ca68ae62621dc21ab2fa0","hash":"0x7e28bc282bccbd98103ef4d62a87b2bfd9d3a38e2556b04eaa208e91149b9ff5"}` |
+| 2026-11-29T09:29:37.387Z | [29F659CDAB31…](https://explore.qore.network/tx/29F659CDAB3138A80E003108448F48EA75E02E8A25D773DE805D71E5CB7BB2CA) | `{"agentId":"0x41e0c9c90b484e762bb35be889e4ccfa6edf8255dc1ca68ae62621dc21ab2fa0","hash":"0xcf66a13d385f614e86662c2f09513f5eb5d2365b43347fdf109bcf3419795c56"}` |
 
-## resurrection-cert  ·  54
+## resurrection-cert  ·  55
 
 | when | tx | details |
 |---|---|---|
-| 2026-11-28T13:37:45.726Z | [EE2EA45CD812…](https://explore.qore.network/tx/EE2EA45CD8123C1E8C8E55660656AA823AF9C942316FFD9ACE354E9738D525D3) | `{"agentId":"0x9da548302175cba1636b2b08c85e748afccaf71cd28bfca97337117ff7a5178e","newEpoch":"24","newHost":"0x10663c295a533fbe2f85f1cb4fb7a8c7c6870b68","takeover` |
 | 2026-11-28T13:38:19.203Z | [CC68A87F60B9…](https://explore.qore.network/tx/CC68A87F60B9C6D17DDFA35867B7EED4ED69B7D300D364E8B7CC0A611B8D89E7) | `{"agentId":"0x41e0c9c90b484e762bb35be889e4ccfa6edf8255dc1ca68ae62621dc21ab2fa0","newEpoch":"4","newHost":"0x68f39441c9f875c82b3bca8c3ac592e2b4b2d29d","takeoverT` |
 | 2026-11-28T13:38:36.659Z | [EE2AD6FFEEAE…](https://explore.qore.network/tx/EE2AD6FFEEAEF03FF3456F2DAAA52AC17D394AEC51C991F4006B509852366085) | `{"agentId":"0xa9edf3ca8e1841ad5dec4d69953bf89dec181f7a32f06dee30c542959d933038","newEpoch":"22","newHost":"0x7485796c94d91cbd09410674d91489ec285c81a3","takeover` |
 | 2026-11-28T13:39:17.260Z | [090E0777FEB1…](https://explore.qore.network/tx/090E0777FEB1C49783838273A988600F09B87220BBFFC4B4D766DCD17EFA5CCA) | `{"agentId":"0x9da548302175cba1636b2b08c85e748afccaf71cd28bfca97337117ff7a5178e","newEpoch":"25","newHost":"0x0641e0dd46d7b17d554500a4fb12c3fcdc5a9192","takeover` |
@@ -268,12 +281,12 @@ Total resurrections observed by hosts: **54** (`~/.lazarus/state/metrics/resurre
 | 2026-11-29T08:11:45.512Z | [B8D0BCAA6DE8…](https://explore.qore.network/tx/B8D0BCAA6DE810A4D704AF55A2E07F8FF0632CE7C7BCDA3EC7FDA005151DE6A9) | `{"agentId":"0x41e0c9c90b484e762bb35be889e4ccfa6edf8255dc1ca68ae62621dc21ab2fa0","newEpoch":"7","newHost":"0x7485796c94d91cbd09410674d91489ec285c81a3","takeoverT` |
 | 2026-11-29T08:18:33.167Z | [3719E938D30D…](https://explore.qore.network/tx/3719E938D30DEFBD626CDA1B676EDB30818F326982CF5DE2C93D14137D93B430) | `{"agentId":"0x41e0c9c90b484e762bb35be889e4ccfa6edf8255dc1ca68ae62621dc21ab2fa0","newEpoch":"8","newHost":"0x7f91a71405a1f9e075f5c72f743744b0d3147a24","takeoverT` |
 | 2026-11-29T08:48:10.375Z | [266186C57EEB…](https://explore.qore.network/tx/266186C57EEBCC6A9E7A69E02703FAD0D982760740FF10267084810AC5ACD647) | `{"agentId":"0x41e0c9c90b484e762bb35be889e4ccfa6edf8255dc1ca68ae62621dc21ab2fa0","newEpoch":"10","newHost":"0x10663c295a533fbe2f85f1cb4fb7a8c7c6870b68","takeover` |
+| 2026-11-29T09:29:24.671Z | [5A99B6D5BB37…](https://explore.qore.network/tx/5A99B6D5BB3755220559C05B3A715C51E15B4746A8EFB85A4738DD1EE2329ADF) | `{"agentId":"0x41e0c9c90b484e762bb35be889e4ccfa6edf8255dc1ca68ae62621dc21ab2fa0","newEpoch":"11","newHost":"0x0641e0dd46d7b17d554500a4fb12c3fcdc5a9192","takeover` |
 
-## resurrection-deal  ·  58
+## resurrection-deal  ·  59
 
 | when | tx | details |
 |---|---|---|
-| 2026-11-28T13:38:17.801Z | [706E907C7732…](https://explore.qore.network/tx/706E907C7732F600C81DA95CFEBCD128B19B1B2EDA36FE475EF0DA9B11068D64) | `{"agentId":"0xa9edf3ca8e1841ad5dec4d69953bf89dec181f7a32f06dee30c542959d933038","dealEpoch":"22"}` |
 | 2026-11-28T13:39:01.636Z | [E90EF4216362…](https://explore.qore.network/tx/E90EF42163622FBF2D6E966CBC10619D313AD385B1BC2E1574CD6EDE708C323E) | `{"agentId":"0x9da548302175cba1636b2b08c85e748afccaf71cd28bfca97337117ff7a5178e","dealEpoch":"25"}` |
 | 2026-11-28T13:39:53.501Z | [B74EDBFC3FEC…](https://explore.qore.network/tx/B74EDBFC3FEC3536BB3BE231CAF5CFF5C2E8D7C55FF06C1A012194F2C8A3C7BC) | `{"agentId":"0xa9edf3ca8e1841ad5dec4d69953bf89dec181f7a32f06dee30c542959d933038","dealEpoch":"23"}` |
 | 2026-11-28T13:40:57.155Z | [3D969BC16340…](https://explore.qore.network/tx/3D969BC16340B0E0106D92DCEF41DD271B1EC538E2112367AB32A91B6D688B60) | `{"agentId":"0xa9edf3ca8e1841ad5dec4d69953bf89dec181f7a32f06dee30c542959d933038","dealEpoch":"24"}` |
@@ -283,6 +296,7 @@ Total resurrections observed by hosts: **54** (`~/.lazarus/state/metrics/resurre
 | 2026-11-29T08:18:13.793Z | [0FE58284E23F…](https://explore.qore.network/tx/0FE58284E23F3AADDDE8D9A6BAA554DF33D6B03D7DCC0C5CEA713825084D8432) | `{"agentId":"0x41e0c9c90b484e762bb35be889e4ccfa6edf8255dc1ca68ae62621dc21ab2fa0","dealEpoch":"8"}` |
 | 2026-11-29T08:46:20.118Z | [7AB188A28C22…](https://explore.qore.network/tx/7AB188A28C22EA561C2C58071B5318926B28841C1696776514797CC72EA8B93E) | `{"agentId":"0x41e0c9c90b484e762bb35be889e4ccfa6edf8255dc1ca68ae62621dc21ab2fa0","dealEpoch":"9"}` |
 | 2026-11-29T08:47:55.087Z | [846A4BAE752C…](https://explore.qore.network/tx/846A4BAE752CF8E985F174466F2EDB7D0F01830DA82892F3A0102D4E64C5C504) | `{"agentId":"0x41e0c9c90b484e762bb35be889e4ccfa6edf8255dc1ca68ae62621dc21ab2fa0","dealEpoch":"10"}` |
+| 2026-11-29T09:29:12.585Z | [3307FA360659…](https://explore.qore.network/tx/3307FA360659BD3CD3F82D3437E366B6137F2EA6132842716EAA7FC2A9B7992A) | `{"agentId":"0x41e0c9c90b484e762bb35be889e4ccfa6edf8255dc1ca68ae62621dc21ab2fa0","dealEpoch":"11"}` |
 
 ## resurrection-funds  ·  53
 
@@ -306,11 +320,10 @@ Total resurrections observed by hosts: **54** (`~/.lazarus/state/metrics/resurre
 | 2026-11-28T19:49:10.531Z | [9AE7DFF1462A…](https://explore.qore.network/tx/9AE7DFF1462AA3680E9F1A669BC5F3A8310B25F9708F42B22FBF03DE9CBC9C9C) | `{"role":"HOST_E","label":"fork-A","agent":"researcher-1","epoch":"25","seq":"1000046"}` |
 | 2026-11-28T19:49:14.454Z | [70A02940A3C1…](https://explore.qore.network/tx/70A02940A3C1B1B7AA855FF652DB74EDAFA95B9182071FF6744B3EE89AFC0A39) | `{"role":"HOST_E","label":"fork-B","agent":"researcher-1","epoch":"25","seq":"1000046"}` |
 
-## role-pay  ·  10
+## role-pay  ·  11
 
 | when | tx | details |
 |---|---|---|
-| 2026-11-28T19:07:25.791Z | [2CC9A8A761BB…](https://explore.qore.network/tx/2CC9A8A761BBE28F3FB8F29A021D720D8BDE0C43E33AE0C8233B946667B29785) | `{"from":"OPERATOR","to":"HOST_A","uqor":"12000000"}` |
 | 2026-11-28T19:07:32.853Z | [2FADD26C9880…](https://explore.qore.network/tx/2FADD26C9880FF16A16CF9F1DF15F42B310F657BCE7033C2D5F743F837BBD014) | `{"from":"OPERATOR","to":"HOST_B","uqor":"12000000"}` |
 | 2026-11-28T19:07:39.397Z | [08E4A80F6F8D…](https://explore.qore.network/tx/08E4A80F6F8DD9C462575F430C5A399179C80657F512C394E2C1069C3AFAAFDA) | `{"from":"OPERATOR","to":"HOST_C","uqor":"12000000"}` |
 | 2026-11-28T19:07:45.940Z | [1C709E0B830E…](https://explore.qore.network/tx/1C709E0B830E0202FDB6E9D2EB72C20D0BD01F0ADA14BB3831444C1B6A7E2AD4) | `{"from":"OPERATOR","to":"HOST_D","uqor":"12000000"}` |
@@ -320,6 +333,7 @@ Total resurrections observed by hosts: **54** (`~/.lazarus/state/metrics/resurre
 | 2026-11-29T08:29:43.367Z | [A335CF54010C…](https://explore.qore.network/tx/A335CF54010CB2FAB86E06FB2D653580764671B66307B2EE53EB2F1161804EEA) | `{"from":"OPERATOR","to":"HOST_E","uqor":"15000000"}` |
 | 2026-11-29T08:49:41.448Z | [28556B12F6E9…](https://explore.qore.network/tx/28556B12F6E95D3AFF005590362AC2CF1D31517D4CC744713D6ABB923F56F671) | `{"from":"OPERATOR","to":"HOST_B","uqor":"15000000"}` |
 | 2026-11-29T08:49:48.159Z | [5B71A536C3A3…](https://explore.qore.network/tx/5B71A536C3A3D1DD450D443F216317744D9CACDDE6648CF677D7F22AB72DA6A7) | `{"from":"OPERATOR","to":"HOST_D","uqor":"15000000"}` |
+| 2026-11-29T09:33:24.006Z | [60591F5CA9AA…](https://explore.qore.network/tx/60591F5CA9AA306709C3C0A77CB2A3AB875E033EBF81F1E6A4F88467955166EF) | `{"from":"OPERATOR","to":"HOST_C","uqor":"15000000"}` |
 
 ## rollup-create  ·  1
 
@@ -340,13 +354,10 @@ Total resurrections observed by hosts: **54** (`~/.lazarus/state/metrics/resurre
 | 2026-11-29T08:16:43.938Z | [C726992C85F8…](https://explore.qore.network/tx/C726992C85F8532921FDEB7C72A28557A88EDF8E4F15C7B734B49734A7F6E45F) | `{"agentId":"0x41e0c9c90b484e762bb35be889e4ccfa6edf8255dc1ca68ae62621dc21ab2fa0","hash":"0x94e7bb2a28af6e879ee7981b1638ab93252af47afaf26f3d40fab32b5a3c50e6"}` |
 | 2026-11-29T08:54:05.654Z | [3B2D53E85B40…](https://explore.qore.network/tx/3B2D53E85B40D2B9A9DF32E3E959E167497E4931FA33FC2126AF0C7F0A69F3D7) | `{"agentId":"0x41e0c9c90b484e762bb35be889e4ccfa6edf8255dc1ca68ae62621dc21ab2fa0","hash":"0xd88738965b30afb32035398217cc7a670ae4a9b13bbe843d3fe8c0a5035216e8"}` |
 
-## takeover-approval  ·  355
+## takeover-approval  ·  358
 
 | when | tx | details |
 |---|---|---|
-| 2026-11-29T08:35:46.195Z | [EA171661A4D0…](https://explore.qore.network/tx/EA171661A4D0CAB947F3A4BA67316B19B1785EE634C0F5DC52685912B4912ECF) | `{"agentId":"0x41e0c9c90b484e762bb35be889e4ccfa6edf8255dc1ca68ae62621dc21ab2fa0","newEpoch":"9","candidate":"0x0641e0dd46d7b17d554500a4fb12c3fcdc5a9192","approve` |
-| 2026-11-29T08:36:19.111Z | [48844AD7B8CF…](https://explore.qore.network/tx/48844AD7B8CFFF63A55A1875D2B43E882173D185D7D455EBDEFD0AB388379070) | `{"agentId":"0x41e0c9c90b484e762bb35be889e4ccfa6edf8255dc1ca68ae62621dc21ab2fa0","newEpoch":"9","candidate":"0x68f39441c9f875c82b3bca8c3ac592e2b4b2d29d","approve` |
-| 2026-11-29T08:36:58.086Z | [3E69B778E145…](https://explore.qore.network/tx/3E69B778E145D70D6FE1A1E76CEF73881584B4A372DC1CAE5ED1AEDA11CD3F8A) | `{"agentId":"0x41e0c9c90b484e762bb35be889e4ccfa6edf8255dc1ca68ae62621dc21ab2fa0","newEpoch":"9","candidate":"0x0641e0dd46d7b17d554500a4fb12c3fcdc5a9192","approve` |
 | 2026-11-29T08:37:30.739Z | [A0A013A0EAED…](https://explore.qore.network/tx/A0A013A0EAEDC0220F106305AAEC47098E3D802B2CB03CA0D83B0D88C9778C77) | `{"agentId":"0x41e0c9c90b484e762bb35be889e4ccfa6edf8255dc1ca68ae62621dc21ab2fa0","newEpoch":"9","candidate":"0x68f39441c9f875c82b3bca8c3ac592e2b4b2d29d","approve` |
 | 2026-11-29T08:38:07.356Z | [8B6D5831D615…](https://explore.qore.network/tx/8B6D5831D6158941E9E874D3777ED040F2835CB3459004290979249EBA3B17DE) | `{"agentId":"0x41e0c9c90b484e762bb35be889e4ccfa6edf8255dc1ca68ae62621dc21ab2fa0","newEpoch":"9","candidate":"0x0641e0dd46d7b17d554500a4fb12c3fcdc5a9192","approve` |
 | 2026-11-29T08:46:09.332Z | [AB0D56463CB5…](https://explore.qore.network/tx/AB0D56463CB5E5F081B086E6718CD929CCCE87AD786EA7C55D91FD4E9DD77D66) | `{"agentId":"0x41e0c9c90b484e762bb35be889e4ccfa6edf8255dc1ca68ae62621dc21ab2fa0","newEpoch":"9","candidate":"0x68f39441c9f875c82b3bca8c3ac592e2b4b2d29d","approve` |
@@ -354,13 +365,14 @@ Total resurrections observed by hosts: **54** (`~/.lazarus/state/metrics/resurre
 | 2026-11-29T08:46:12.951Z | [36D9255A482F…](https://explore.qore.network/tx/36D9255A482F0E91741F6FE09D6D631D628F1499C532EDF646DD4008FA88371C) | `{"agentId":"0x41e0c9c90b484e762bb35be889e4ccfa6edf8255dc1ca68ae62621dc21ab2fa0","newEpoch":"9","candidate":"0x68f39441c9f875c82b3bca8c3ac592e2b4b2d29d","approve` |
 | 2026-11-29T08:47:46.865Z | [6A9233083E20…](https://explore.qore.network/tx/6A9233083E20DAA6ECF4CDA73F4EE39F457D1A5F7E955BAC28E11F34D774295C) | `{"agentId":"0x41e0c9c90b484e762bb35be889e4ccfa6edf8255dc1ca68ae62621dc21ab2fa0","newEpoch":"10","candidate":"0x10663c295a533fbe2f85f1cb4fb7a8c7c6870b68","approv` |
 | 2026-11-29T08:47:47.197Z | [09273B0DDE9E…](https://explore.qore.network/tx/09273B0DDE9E2DBA89408646F40C98CA3A6FF361A40761F077442B1B9B2BC773) | `{"agentId":"0x41e0c9c90b484e762bb35be889e4ccfa6edf8255dc1ca68ae62621dc21ab2fa0","newEpoch":"10","candidate":"0x10663c295a533fbe2f85f1cb4fb7a8c7c6870b68","approv` |
+| 2026-11-29T09:29:03.646Z | [85D08939D2A8…](https://explore.qore.network/tx/85D08939D2A83014D7E073EFBB684831E43731063F81BC27DD17EB15452ECC07) | `{"agentId":"0x41e0c9c90b484e762bb35be889e4ccfa6edf8255dc1ca68ae62621dc21ab2fa0","newEpoch":"11","candidate":"0x0641e0dd46d7b17d554500a4fb12c3fcdc5a9192","approv` |
+| 2026-11-29T09:29:05.089Z | [60A36E42DDF1…](https://explore.qore.network/tx/60A36E42DDF16F20EC5FD9F71CC792411FB24BC390E8957DEF6CD2B007118DAA) | `{"agentId":"0x41e0c9c90b484e762bb35be889e4ccfa6edf8255dc1ca68ae62621dc21ab2fa0","newEpoch":"11","candidate":"0x0641e0dd46d7b17d554500a4fb12c3fcdc5a9192","approv` |
+| 2026-11-29T09:29:06.124Z | [2F42CE1CBE85…](https://explore.qore.network/tx/2F42CE1CBE853D3408CE53095F9755DBAE336EC304500130BFFF34BC6845EEBC) | `{"agentId":"0x41e0c9c90b484e762bb35be889e4ccfa6edf8255dc1ca68ae62621dc21ab2fa0","newEpoch":"11","candidate":"0x0641e0dd46d7b17d554500a4fb12c3fcdc5a9192","approv` |
 
-## takeover-request  ·  512
+## takeover-request  ·  514
 
 | when | tx | details |
 |---|---|---|
-| 2026-11-29T08:38:37.396Z | [E0376C090936…](https://explore.qore.network/tx/E0376C0909361ADBBC8CA6B1EAFF1C61A66534C225777501034B61C5179EDA96) | `{"agentId":"0x41e0c9c90b484e762bb35be889e4ccfa6edf8255dc1ca68ae62621dc21ab2fa0","newEpoch":"9","candidate":"0x68f39441c9f875c82b3bca8c3ac592e2b4b2d29d"}` |
-| 2026-11-29T08:39:47.923Z | [C67193710F4E…](https://explore.qore.network/tx/C67193710F4E265B92D145457D2D3AFD4E386919C9A2EEEB21EACAD08E496654) | `{"agentId":"0x41e0c9c90b484e762bb35be889e4ccfa6edf8255dc1ca68ae62621dc21ab2fa0","newEpoch":"9","candidate":"0x68f39441c9f875c82b3bca8c3ac592e2b4b2d29d"}` |
 | 2026-11-29T08:40:58.472Z | [B95867D8FAB4…](https://explore.qore.network/tx/B95867D8FAB4059527780972996B239A3C4AE911E438CD94F686970448AF2FD8) | `{"agentId":"0x41e0c9c90b484e762bb35be889e4ccfa6edf8255dc1ca68ae62621dc21ab2fa0","newEpoch":"9","candidate":"0x68f39441c9f875c82b3bca8c3ac592e2b4b2d29d"}` |
 | 2026-11-29T08:42:08.946Z | [3436BAD5411B…](https://explore.qore.network/tx/3436BAD5411B81CAE98C9321DC338E8BA6815A79811FC2365921311C8694DA4D) | `{"agentId":"0x41e0c9c90b484e762bb35be889e4ccfa6edf8255dc1ca68ae62621dc21ab2fa0","newEpoch":"9","candidate":"0x68f39441c9f875c82b3bca8c3ac592e2b4b2d29d"}` |
 | 2026-11-29T08:43:19.911Z | [ED4DEEA917BD…](https://explore.qore.network/tx/ED4DEEA917BD7D7B378537D0EBEC51379AAEAD5106732662C441A378D4E608D2) | `{"agentId":"0x41e0c9c90b484e762bb35be889e4ccfa6edf8255dc1ca68ae62621dc21ab2fa0","newEpoch":"9","candidate":"0x68f39441c9f875c82b3bca8c3ac592e2b4b2d29d"}` |
@@ -369,6 +381,8 @@ Total resurrections observed by hosts: **54** (`~/.lazarus/state/metrics/resurre
 | 2026-11-29T08:46:04.148Z | [0AD7F267BD26…](https://explore.qore.network/tx/0AD7F267BD265E3102EA501929510DC47BD7C38242A83F36B4B58FFFAC88C21B) | `{"agentId":"0x41e0c9c90b484e762bb35be889e4ccfa6edf8255dc1ca68ae62621dc21ab2fa0","newEpoch":"9","candidate":"0x10663c295a533fbe2f85f1cb4fb7a8c7c6870b68"}` |
 | 2026-11-29T08:47:40.534Z | [1CF6A5B3C175…](https://explore.qore.network/tx/1CF6A5B3C175B6931211693D3BFADF6F7A4E0ACF97716ACFBE85B5239A5CF9A2) | `{"agentId":"0x41e0c9c90b484e762bb35be889e4ccfa6edf8255dc1ca68ae62621dc21ab2fa0","newEpoch":"10","candidate":"0x10663c295a533fbe2f85f1cb4fb7a8c7c6870b68"}` |
 | 2026-11-29T08:52:08.293Z | [0EEE135C8523…](https://explore.qore.network/tx/0EEE135C8523CEA4AB58048165CABDEC1CA402D6C46B5FBCA903C5EDB5C80594) | `{"agentId":"0x41e0c9c90b484e762bb35be889e4ccfa6edf8255dc1ca68ae62621dc21ab2fa0","newEpoch":"11","candidate":"0x0641e0dd46d7b17d554500a4fb12c3fcdc5a9192"}` |
+| 2026-11-29T09:28:57.680Z | [1A9539ECEB45…](https://explore.qore.network/tx/1A9539ECEB452E55243F96F20FADF54A512D55C57063B9F44F713C577F181548) | `{"agentId":"0x41e0c9c90b484e762bb35be889e4ccfa6edf8255dc1ca68ae62621dc21ab2fa0","newEpoch":"11","candidate":"0x0641e0dd46d7b17d554500a4fb12c3fcdc5a9192"}` |
+| 2026-11-29T09:29:19.564Z | [6142DF32A7FC…](https://explore.qore.network/tx/6142DF32A7FC31BBC64E30025D554CE7DA9DFB81EEEE9F09958A7586ADBB9543) | `{"agentId":"0x41e0c9c90b484e762bb35be889e4ccfa6edf8255dc1ca68ae62621dc21ab2fa0","newEpoch":"11","candidate":"0x7485796c94d91cbd09410674d91489ec285c81a3"}` |
 
 ## withdrawal-executed  ·  1
 
