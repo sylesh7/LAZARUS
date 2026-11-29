@@ -43,6 +43,9 @@ export async function listBatches(rest: ReturnType<typeof makeRest>, rollupId: s
   }
 }
 
+/** EVM native values are 18-decimal wei; QOR amounts elsewhere are 6-decimal uqor. */
+const WEI_PER_UQOR = 1_000_000_000_000n;
+
 export async function summarize(feed: InboxFeed, mirror: Mirror, agentId: Hex): Promise<AgentDetail> {
   const tip = BigInt(await makeRest().getLatestHeight());
   const o = await observe(feed, agentId, tip);
@@ -51,20 +54,32 @@ export async function summarize(feed: InboxFeed, mirror: Mirror, agentId: Hex): 
   const posts = feed.postsOf(agentId);
   const lastHb = o.hbs.filter((h) => h.verified && h.epoch === o.view.epoch).at(-1);
   const lastCk = posts.filter((e) => e.post?.kind === "CHECKPOINT").at(-1);
-  const hosts: AgentDetail["hosts"] = [];
-  for (const r of HOST_ROLES) {
-    const a = await account(r);
-    const st = await hostStatus(r);
-    const sup = st?.supervisors?.find((s: any) => s.agentId === agentId);
-    hosts.push({
-      role: r,
-      evm: a.evm.toLowerCase(),
-      state: (st ? (sup?.state ?? "BACKUP") : "DOWN") as any,
-      bond: (await read<bigint>("bondOf", [agentId, a.evm])).toString(),
-      slashed: o.slashed.has(a.evm.toLowerCase()),
-      rank: rankOf(o.view, a.evm as Hex),
-    });
-  }
+  // D32: this used to be a sequential `for` loop with three awaits per host —
+  // the key lookup, an HTTP /status fetch, and a `bondOf` contract read — so
+  // five hosts cost fifteen round trips IN SERIES, per agent. `/v1/agents`
+  // summarises every agent, so the console's first request took ~31s and every
+  // page looked like it hung. The calls are independent: nothing here reads
+  // another host's result. Done in parallel it is one round trip deep.
+  const hosts: AgentDetail["hosts"] = await Promise.all(
+    HOST_ROLES.map(async (r) => {
+      const a = await account(r);
+      const [st, bond] = await Promise.all([hostStatus(r), read<bigint>("bondOf", [agentId, a.evm])]);
+      const sup = st?.supervisors?.find((s: any) => s.agentId === agentId);
+      return {
+        role: r,
+        evm: a.evm.toLowerCase(),
+        state: (st ? (sup?.state ?? "BACKUP") : "DOWN") as any,
+        // D33: `bondOf` is an EVM value in WEI (18 decimals); every other money
+        // field this API serves is uqor (6). Served raw, a 1 QOR bond rendered
+        // in the console as "1,000,000,000,000.0 QOR" — the UI's `qor()`
+        // divides by 1e6, which is right for uqor and a million times wrong for
+        // wei. Converted here so the whole payload speaks one unit.
+        bond: (bond / WEI_PER_UQOR).toString(),
+        slashed: o.slashed.has(a.evm.toLowerCase()),
+        rank: rankOf(o.view, a.evm as Hex),
+      };
+    }),
+  );
   const resurrections = await Promise.all(
     posts
       .filter((e) => e.post?.kind === "RESURRECTION")
@@ -173,9 +188,8 @@ export function readRoutes(app: FastifyInstance, feed: InboxFeed) {
 
   app.get("/v1/agents", async () => {
     await syncSoft(feed, app.log);
-    const out: AgentSummary[] = [];
-    for (const a of listAgents()) out.push(await summarize(feed, mirror, a.agentId));
-    return out;
+    // Agents are independent of each other too, so they summarise together.
+    return await Promise.all(listAgents().map((a) => summarize(feed, mirror, a.agentId)));
   });
 
   app.get<{ Params: { id: Hex } }>("/v1/agents/:id", async (req) => {

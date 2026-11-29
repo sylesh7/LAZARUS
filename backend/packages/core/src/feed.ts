@@ -48,6 +48,9 @@ const UNSETTLED_TIP = /do not match the chain's inbox accumulator|was not found 
  */
 const SETTLE_MARGIN = 8n;
 
+/** How often the feed cache is written to disk. See `persist`. */
+const PERSIST_EVERY_MS = Number(process.env.LZ_FEED_PERSIST_MS ?? 60_000);
+
 /** In-order, accumulator-verified reader of a rollup inbox; persists to disk. */
 export class InboxFeed {
   readonly entries: FeedEntry[] = [];
@@ -59,6 +62,7 @@ export class InboxFeed {
   stale?: string;
   private healed = false;
   private rebuilding = false;
+  private lastPersist = 0;
 
   /**
    * Drop everything and read the inbox again from sequence 1. The accumulator
@@ -217,7 +221,23 @@ export class InboxFeed {
     return fresh;
   }
 
-  private persist(): void {
+  /**
+   * D31: persisting rewrites the WHOLE feed — 15 MB here, because every
+   * heartbeat carries a 4,627-byte ML-DSA signature — with a synchronous
+   * writeFileSync. Agents heartbeat constantly, so there are almost always
+   * fresh entries, and the API's 3-second events loop was therefore blocking
+   * its own event loop on a 15 MB write every 3 seconds. Requests queued behind
+   * it until they timed out.
+   *
+   * The file is only a CACHE: everything in it is re-readable from the chain,
+   * and the accumulator makes a short replay cheap. So it is written at most
+   * once a minute. Losing the last minute of it costs a slightly longer sync on
+   * the next start, nothing more.
+   */
+  private persist(force = false): void {
+    const now = Date.now();
+    if (!force && now - this.lastPersist < PERSIST_EVERY_MS) return;
+    this.lastPersist = now;
     writeJson(this.file, {
       next: this.next,
       acc: typeof this.acc === "string" ? this.acc : hex(this.acc),

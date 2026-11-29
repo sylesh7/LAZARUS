@@ -27,12 +27,39 @@ export let lastSyncWarning: { at: string; error: string } | undefined;
  * would post a duplicate nonce or rewind from the wrong checkpoint. A read that
  * is seconds behind is harmless; a write that is seconds behind is not.
  */
+/** Minimum gap between real syncs. The events loop already polls every 3s. */
+const SYNC_TTL_MS = Number(process.env.LZ_API_SYNC_TTL_MS ?? 2_500);
+
+let lastSyncAt = 0;
+let inFlight: Promise<void> | undefined;
+
 export async function syncSoft(feed: InboxFeed, log?: { warn: (o: unknown, m: string) => void }): Promise<void> {
-  try {
-    await feed.sync();
-  } catch (err: unknown) {
-    const error = String((err as Error)?.message ?? err);
-    lastSyncWarning = { at: new Date().toISOString(), error };
-    log?.warn({ error, head: feed.head.toString() }, "feed sync soft-failed; serving the feed already authenticated");
-  }
+  // D31: every read used to force a full `feed.sync()`, and a sync rewrites the
+  // ENTIRE persisted feed with a synchronous writeFileSync — 15 MB here, since
+  // each heartbeat carries a 4,627-byte ML-DSA signature. That blocks Node's
+  // event loop, so concurrent requests queue behind it: /v1/config and
+  // /v1/agents timed out at 60s while /v1/metrics, which never syncs, answered
+  // in 6s. No page in the console could load.
+  //
+  // A read does not need its own sync. One shared, throttled sync keeps the
+  // feed fresh for everyone, and concurrent callers await the SAME promise
+  // rather than starting another. Outside the window a read is served straight
+  // from the feed already in memory.
+  const now = Date.now();
+  if (inFlight) return inFlight;
+  if (now - lastSyncAt < SYNC_TTL_MS) return;
+
+  inFlight = (async () => {
+    try {
+      await feed.sync();
+    } catch (err: unknown) {
+      const error = String((err as Error)?.message ?? err);
+      lastSyncWarning = { at: new Date().toISOString(), error };
+      log?.warn({ error, head: feed.head.toString() }, "feed sync soft-failed; serving the feed already authenticated");
+    } finally {
+      lastSyncAt = Date.now();
+      inFlight = undefined;
+    }
+  })();
+  return inFlight;
 }
