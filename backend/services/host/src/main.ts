@@ -7,6 +7,7 @@ import { logger } from "@lazarus/core/log";
 import { makeRest } from "@lazarus/core/rest";
 import { sealKeysOf } from "@lazarus/core/seal";
 import { makeLLM } from "@lazarus/core/llm";
+import { startBudgetGuard } from "@lazarus/core/budget";
 import { BlobStore } from "./blobs.js";
 import { startHttp } from "./http.js";
 import { Daemon } from "./daemon.js";
@@ -16,6 +17,7 @@ if (!HOST_ROLES.includes(roleArg)) throw new Error(`usage: pnpm host --role ${HO
 const role = roleArg;
 const log = logger(`host-${role}`);
 const me = await account(role);
+startBudgetGuard(role, me, log);
 const peers = loadPeers();
 const token = peerToken();
 const blobs = new BlobStore(join(stateDir(`host-${role}`), "blobs"));

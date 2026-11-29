@@ -28,7 +28,7 @@ export const checks: Check[] = [
         }
       }
       if (!subject) {
-        throw new Error("no SURGERY yet: run `pnpm owner:audit`, copy the suspicious source id, then `pnpm owner --action rewind --sources <id>`");
+        throw new Error("no SURGERY yet: run `pnpm owner:audit`, copy the suspicious source id, then `pnpm owner:action --action rewind --sources <id>`");
       }
       const last = surg.at(-1)!.post!.body;
       ctx.log(`subject ${subject.name}, surgery removed ${(last.removed as string[]).length} nodes`);

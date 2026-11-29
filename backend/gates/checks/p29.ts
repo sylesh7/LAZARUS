@@ -32,7 +32,7 @@ export const checks: Check[] = [
           break;
         }
       }
-      if (!subject || mem === undefined) throw new Error("no FORGET yet: pnpm owner --action forget --mem <n>");
+      if (!subject || mem === undefined) throw new Error("no FORGET yet: pnpm owner:action --action forget --mem <n>");
 
       const posts = feed.postsOf(subject.agentId as `0x${string}`).filter((e) => e.post?.kind === "CHECKPOINT");
       const commits = posts.filter((e) => e.post!.body.memEpoch === mem).map((e) => e.post!.body.blobCommit as string);

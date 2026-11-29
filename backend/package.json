@@ -36,9 +36,10 @@
     "watchtower": "pnpm --filter @lazarus/watchtower start",
     "attack:bad-batch": "tsx scripts/bad-batch.ts",
     "attack:clone": "tsx scripts/rogue-clone.ts --role HOST_E",
-    "owner": "tsx scripts/owner-action.ts",
     "owner:audit": "tsx scripts/owner-audit.ts",
-    "api": "pnpm --filter @lazarus/api start"
+    "api": "pnpm --filter @lazarus/api start",
+    "demo:run": "tsx scripts/demo-run.ts",
+    "evidence:pack": "tsx scripts/evidence-pack.ts"
   },
   "dependencies": {
     "@cosmjs/stargate": "0.39.0",

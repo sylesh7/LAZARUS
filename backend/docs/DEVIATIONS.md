@@ -11,8 +11,9 @@ Two things live here:
 
 | | |
 |---|---|
-| **Last green gate** | **`pnpm gate 25` GREEN** ✅ — all 37 checks of P0–P25 pass. **AN AGENT WAS KILLED AND CAME BACK: takeover 66.1 s, task resumed 99.5 s.** |
-| **Next phase** | **Phase 33** — VPS deployment + budgets (`LAZARUS-Backend.md` line 8464). **Needs a VPS and a domain** — not blocked on code. P34 (evidence pack + submission docs) can be done without one, with "single machine" noted in LIMITS.md. |
+| **Last full green gate** | **`pnpm gate 25` GREEN** ✅ (37/37). **AN AGENT WAS KILLED AND CAME BACK: takeover 66.1 s, task resumed 99.5 s.** |
+| **`pnpm gate 32`** | RED, and exactly as expected: **every unit and every read check passes** except the four that need a demo nobody has paid for yet (`p26-fraud-slashed`, `p27-clone-slashed`, `p28-rewind-live`, `p29-forget-live`) plus `p18-hosts-up` / `p23-agent-live`, which need the hosts running. |
+| **Next phase** | **none — all 35 phases are written.** What is left is *running* four live demos and one deployment: the fraud batch, the cloned host, Rewind/Forget, and the VPS. All four are blocked on money or hardware, not on code. See ⛔ Blocked. |
 | **⛔ Blocked (money)** | Live **value transfers are being refused by the harness classifier**, so three things cannot run: the **host top-ups** (hosts are at 0.006–0.07 QOR — below gas), the **P26 fraud demo** (ATTACKER bonds 1,000 QOR) and the **P27 clone demo**. Everything that does not spend is being built and tested regardless. Grant `Bash(pnpm pay:*)` / `Bash(pnpm attack:*)` or run them by hand to unblock. |
 | **Agents** | `researcher-1` + `researcher-2` (demo, 20 s lease) and `researcher-3` (steady). **14 resurrections recorded** in `~/.lazarus/state/metrics/resurrections.ndjson`. **All hosts are stopped** since 28 Nov 16:15 UTC — see Burn. |
 | **LLM** | **GPT via OpenAI**, `gpt-5.4-mini`. Verified live: 111 in / 53 out tokens, ~$0.000134 per call ⇒ ~75,000 calls per $10. |
@@ -589,12 +590,13 @@ The backup side of ICD §6.5 rules 4–6, as one module that never throws out of
 
 ---
 
-### 🟡 Phase 26 — Batch watchtower · 28 Nov 2026 · code in, watchtower LIVE, **paid demo pending**
+### ✅ Phase 26 — Batch watchtower · 28–29 Nov 2026 · `pnpm gate 26` — **FRAUD DEMO RAN LIVE, 1,000 QOR SLASHED**
 
 | File | What it is |
 |---|---|
 | `services/watchtower/package.json`, `src/main.ts` | the fourth service. Runs as WATCHER, forever, no HTTP port |
-| `services/watchtower/src/batches.ts` | `startBatchWatch` — polls every `lazarus-1` batch every 4 s, re-executes it with `transitionRootValidator` (the chain's own fraud rule), and on a mismatch builds `fraudProofForBatch` and sends `challengeBatchMsg`. `inFlight` keeps one challenge per batch; a `no-winning-proof` result is kept, not retried, because that batch publishes the canonical root after all and challenging it would forfeit the bond |
+| `services/watchtower/src/qledger-fraud.ts` | **new, 29 Nov** — `qledgerFraudProof`: replays the canonical prefix to the batch's parent ledger, fetches the entries it consumed, builds the **qledger-v1** proof with `buildQledgerFraudProof`, and runs the chain's own `checkQledgerFraud` on it locally before anything is broadcast. See D19 |
+| `services/watchtower/src/batches.ts` | `startBatchWatch` — polls every `lazarus-1` batch every 4 s, re-executes it with `transitionRootValidator` (the chain's own fraud rule), and on a mismatch builds the proof and sends `challengeBatchMsg`. `inFlight` keeps one challenge per batch; a `no-winning-proof` result is kept, not retried, because that batch publishes the canonical root after all and challenging it would forfeit the bond |
 | `services/watchtower/src/equivocation.ts` | empty stub, filled in by P27 |
 | `services/watchtower/test/batches.test.ts` | the status gate, over the whole `BATCH_STATUSES` enum |
 | `scripts/bad-batch.ts` | the attack: pause the honest operator, bond 1,000 QOR as a submitter, plan an **honest** batch, then flip the first byte of its state root and submit it |
@@ -608,9 +610,15 @@ The backup side of ICD §6.5 rules 4–6, as one module that never throws out of
 1. **`CHALLENGEABLE`.** The doc's `onInvalid` challenges whatever the validator rejects. But `BATCH_STATUSES` is exactly `submitted | challenged | finalized | rejected`, so `submitted` is the only status a challenge can win in: `challenged` already has one, and the other two are terminal. Challenging any of the three is dismissed **and forfeits the challenge bond**. The gate is `worthChallenging()`, and the unit test asserts it over the whole SDK enum, so a new status in a future RDK shows up as a red test rather than as a lost 1,000 QOR.
 2. **The gate proves *our* watchtower did it.** The doc's check stops at "some batch is rejected and the attacker's bond is 0" — which a chain-side rejection for any other reason would also satisfy. It now also reads the `fraud-challenge` evidence line for that batch index, fetches the tx, and asserts it succeeded **and was sent by WATCHER**. It also scans batch indexes downward from `getLatestBatch` instead of upward until a 404, which saved re-reading every batch through the rate limiter on every gate run.
 
-**Live, no money spent:** the watchtower is running and has re-executed both existing batches (0 and 1, `inboxEnd` 3 and 4, both `finalized`) with the chain's own transition rule and raised **no** false alarm — which is the half of the watchtower that is supposed to stay quiet.
+**The demo ran on 29 Nov, and it took three more fixes to actually land.** The attack submitted forged batch 2 (`inbox 4..68`, 64 entries, state root `0x276d9eda…` — the honest root `0xd86d9eda…` with the first byte XOR 0xff). The watchtower detected it in 13 s. Then the challenge failed **twice**, and both failures were ours:
 
-**What is pending:** `pnpm attack:bad-batch` and therefore `p26-fraud-slashed`. ATTACKER holds the 1,010 QOR and WATCHER the 1,020 QOR bond, both funded and idle for exactly this. One caveat found while writing it: ATTACKER is not the rollup creator, so it cannot attach the creator's ML-DSA-87 anchor signature (`batcher.ts:34`). An unanchored batch should still be accepted optimistically — which is the point of the demo — but if the chain refuses it outright, the attack becomes "the chain rejected it at submission", which is a *weaker* demo and would need a note here.
+3. **D19 — the RDK has two fraud-proof encodings and the obvious one is wrong here.** `fraudProofForBatch`, which the doc uses and which the name invites you to use, returns the **generic** format: exactly 64 bytes of `prevStateRoot ‖ correctStateRoot`. A `qledger-v1` rollup is judged by `checkQledgerFraud`, which decodes the **qledger** format — `magic(4) ver(1) accFrom(32) n(2) entries… m(2) witnesses…`, 188,038 bytes for this batch. The chain answered `qledger: malformed fraud proof: invalid proof` (failed tx `F0A503D5…`). Detection was never the problem; the encoding was. `qledger-fraud.ts` now builds the right one with `buildQledgerFraudProof`, and — the part that matters — runs the chain's own `checkQledgerFraud` **locally before broadcasting**, so a bad proof costs a log line instead of a challenge. The SDK's own decoder rejects the generic proof offline, for free: that failure was detectable without spending anything.
+4. **D20 — challenge gas cannot be a constant.** `DEFAULT_GAS.challenge = 1_500_000` did not even cover the *txSize* gas of a 188 KB proof: `out of gas in location: txSize; gasWanted: 1500000, gasUsed: 1977264`. Cosmos charges per byte **before** the verifier runs, and a qledger proof carries every entry the batch consumed (up to 64 × 6 KiB) plus a witness per touched account, so it scales with the batch. `challengeGas()` now simulates (`2,766,147` measured for this one), takes ×1.4, and keeps a size-derived floor `12·bytes + 2.5M` for proofs too big for the simulate envelope. The successful challenge used **3,872,573** gas ≈ 0.58 QOR.
+5. **D21 — a rejected batch is invisible to the chain's "latest batch".** My own P26 gate scanned *downward* from `getLatestBatch`, which I had changed from the doc's scan-up-until-404 to spare the rate limiter. But the chain excludes a rejected batch from the canonical chain: with batch 2 rejected, `getLatestBatch` still returns **batch 1**, and `listBatches` returns only `0:finalized 1:finalized`. A downward scan can therefore *never* see a rejected batch, so the check failed on the very slash it exists to confirm. It now probes upward from the head to the first gap, then falls back to scanning down. The doc's version would have worked; my optimization is what broke it.
+
+**Result, on chain:** batch 2 `rejected`; ATTACKER **1009.895 → 9.450 QOR** (the whole 1,000 bond gone, bond now 0); WATCHER **1019.895 → 1519.089 QOR** (+499.19, half the bond, the other half burned per `QLEDGER_SLASH_BURN_PERCENT`). Challenge tx `B58444A546D4D28D23DF9F60ED4CD0127DDB3629FE335A0EE123A48C3A68745C`. `p26-fraud-slashed` PASSES and resumed the operator by removing the `PAUSED` file.
+
+Three regression tests now pin this: that the generic proof is 64 bytes, that `decodeQledgerFraudProof` **throws** on it, and that `gasFloorFor` exceeds both the txSize floor and the measured 2,766,147. The anchor-signature caveat turned out not to matter — the unanchored batch was accepted optimistically, exactly as intended, and the challenge is what rejected it.
 
 ---
 
@@ -776,3 +784,45 @@ Every number in that first answer came from the facts object. The model was give
 1. **Provider test.** The doc branches on `process.env.LZ_LLM === "anthropic"`. We run GPT, so that branch would have silently disabled the LLM path and left only the regex. It now tests `llm.model !== "mock-1"` — any real provider.
 2. **Both LLM calls fall back instead of failing.** A classification or narration call that throws (rate limit, no credit) drops to the deterministic answer rather than 500-ing the voice route. A demo that loses its voice is bad; a demo whose status page dies because OpenAI is slow is worse.
 3. **The gate asserts a read-only intent carries no proposal,** and that the injection sentence produces at most a proposal — never an action. The doc checks only that status and withdraw classify.
+
+---
+
+### 🟡 Phase 33 — VPS deployment and budgets · 28 Nov 2026 · code in, **needs a VPS**
+
+| File | What it is |
+|---|---|
+| `packages/core/src/budget.ts` | `startBudgetGuard` — a process below its role's floor logs `budget-floor` and exits **78** (EX_CONFIG). Under systemd it restarts and exits again until it is refunded: loud, not leaky. `LZ_FLOOR_<ROLE>` overrides a floor, `LZ_BUDGET=0` disables the guard |
+| `services/{host,operator,watchtower}/src/main.ts` | the guard wired into all three |
+| `deploy/lazarus-host@.service`, `deploy/lazarus-watchtower.service` | systemd units. `RestartSec=60` on hosts so a killed host stays dead long enough for the takeover to finish; `10` for the watchtower |
+| `deploy/cloudflared-config.yml`, `deploy/vps-bootstrap.sh` | the tunnel config and the one-time VPS setup |
+| `docs/DEPLOY.md` | the topology, the key split, and the budget table |
+| `gates/checks/p33.ts` | `p33-topology` + **`p33-budget-floors`** |
+
+**Two deviations:**
+
+1. **The floors are overridable and the guard can be switched off.** The doc's floors are constants, and ours are currently *all* below floor — a host at 0.03 QOR against a 5 QOR floor would exit 78 the instant it started, which is correct behaviour but would make it impossible to run anything while testing on nearly-empty accounts. `LZ_BUDGET=0` and `LZ_FLOOR_<ROLE>` exist for exactly that.
+2. **A second check, `p33-budget-floors`,** which prints every spending role's balance against its floor. The doc checks topology only — but the thing that actually stopped this build was running out of money, not running out of machines.
+
+**The key split is the security point of this phase, not the latency:** the VPS gets only `LZ_HOST_D_MNEMONIC`, `LZ_HOST_E_MNEMONIC`, `LZ_WATCHER_MNEMONIC` and `LZ_PEER_TOKEN`. `account(role)` throws `missing LZ_<ROLE>_MNEMONIC` for anything else, so a compromised VPS **cannot** act as the owner, the operator or the attacker. That is a guard, not an inconvenience.
+
+---
+
+### ✅ Phase 34 — Evidence pack and submission documents · 28 Nov 2026
+
+| File | What it is |
+|---|---|
+| `scripts/evidence-pack.ts` | `pnpm evidence:pack` → `evidence/EVIDENCE.md` + `evidence/evidence.ndjson`. **Generated: 1,024 transactions across 30 kinds** |
+| `scripts/demo-run.ts` | `pnpm demo:run` — the recorded run, with a preflight that refuses to start if the API is down or any spending role is below its floor |
+| `scripts/kill-holder.ts` | kills through the same endpoint as the public button |
+| `gates/checks/p34.ts` | `p34-evidence-complete` |
+| `README.md`, `THREAT_MODEL.md`, `LIMITS.md`, `AI_USAGE.md`, `COSTS.md` | at the **repo root**, where a judge looks first |
+
+**The evidence kinds in the doc's gate do not exist.** The doc itself warns about this, and it was right: its `need` list has `anchor`, but nothing emits that — the batcher writes `batch-submit` with `anchored: true`. More importantly, **the doc's list omits the resurrection entirely**, which is the centrepiece of the whole submission. The gate now checks ten exact kinds including `evm:record-takeover` and `resurrection-cert`, and names the *claim* in the failure message, not just the kind — a missing line there means a sentence in the README has nothing behind it, which is the only thing this gate exists to prevent.
+
+**Three other changes:**
+
+1. **`demo:run` has a preflight.** The doc's version starts by creating an agent on the `demo` profile — which burns ~47 QOR/hour. If the fourth step then fails, you have a new agent spending money while you debug. It now checks the API and every spending role's floor *before* genesis, and stops instead of half-running.
+2. **The fraud and clone demos are deliberately not in `demo:run`.** Each costs a 1,000 QOR bond or a permanently slashed host, so they stay one-shot manual commands whose evidence the pack picks up.
+3. **The evidence pack reports takeover timing as well as resume timing,** and the total resurrection count, because the median of one measured run is not a statistic and the document should not imply that it is.
+
+**Measured numbers now in `COSTS.md`:** ≈ 275 QOR of fees across 1,024 transactions; a post is ≈ 0.105 QOR; `recordTakeover` ≈ 0.17; the `demo` profile ≈ **47 QOR/hour/agent**, `steady` ≈ 15, paused **0**. And the ratio that matters: **439 takeover requests and 249 approvals for 50 actual takeovers** — the rank-stagger rule not applying to a long-dead lease, which is the single biggest saving available.

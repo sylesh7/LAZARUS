@@ -36,6 +36,8 @@ export async function writeIncident(
     await account("OPERATOR"),
     encodePost("INCIDENT", { agentId, epoch, reportHash: hash, uri: `lazarus-report://${hash}` }),
   );
-  evidence("incident-report", r.transactionHash, { agentId, kind, hash });
+  // `reportKind`, not `kind`: see D23 in log.ts — a `kind` field here used to
+  // shadow the evidence kind itself.
+  evidence("incident-report", r.transactionHash, { agentId, reportKind: kind, hash });
   return { text, hash };
 }

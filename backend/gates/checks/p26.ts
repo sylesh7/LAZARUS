@@ -38,17 +38,31 @@ export const checks: Check[] = [
       const atk = await account("ATTACKER");
       const wat = await account("WATCHER");
 
-      // Scan down from the latest index: the rejected batch is the recent one,
-      // and the doc's scan-up-until-404 re-reads every batch through the rate
-      // limiter on every gate run.
+      // D21: a rejected batch is NOT part of the canonical chain, so the chain
+      // leaves it out of BOTH `getLatestBatch` and `listBatches` — with batch 2
+      // rejected, `getLatestBatch` still reports batch 1 as the head. A scan
+      // DOWN from the head can therefore never see it, which is exactly how
+      // this check failed after a slash it should have confirmed. Rejected
+      // batches sit ABOVE the canonical head, so probe upward from it to the
+      // first gap, then fall back to a downward scan.
       const latest = await rest.getLatestBatch(ROLLUP_ID).catch(() => undefined);
       if (!latest) throw new Error("no batches yet");
       let rejected: number | undefined;
-      for (let i = latest.batchIndex; i >= 0; i--) {
+      for (let i = latest.batchIndex + 1; ; i++) {
         const b = await rest.getBatch(ROLLUP_ID, i).catch(() => undefined);
-        if (b?.status === "rejected") {
+        if (!b) break; // first gap: nothing beyond the canonical head
+        if (b.status === "rejected") {
           rejected = i;
           break;
+        }
+      }
+      if (rejected === undefined) {
+        for (let i = latest.batchIndex; i >= 0; i--) {
+          const b = await rest.getBatch(ROLLUP_ID, i).catch(() => undefined);
+          if (b?.status === "rejected") {
+            rejected = i;
+            break;
+          }
         }
       }
       if (rejected === undefined) throw new Error("no rejected batch yet (run pnpm attack:bad-batch with the watchtower running)");

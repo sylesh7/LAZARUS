@@ -38,6 +38,13 @@ interface TState {
 
 const lc = (a: string) => a.toLowerCase() as Address;
 
+/**
+ * Whether a takeover attempt requested at block `height` can still be completed
+ * at `tip`. The candidate abandons its own attempt on exactly this deadline, so
+ * an approver must not pay for one that is already past it. See D22.
+ */
+export const attemptLive = (tip: bigint, height: bigint, timeout: bigint): boolean => tip - height <= timeout;
+
 export class Takeover {
   private readonly file: string;
   private st: TState;
@@ -132,6 +139,18 @@ export class Takeover {
         this.save();
         continue;
       }
+      // D22: an attempt that has already outlived its own timeout can never be
+      // completed — the candidate itself gives up on exactly this deadline
+      // (`tip - a.requestedAt > timeout` below). Approving a dead request costs
+      // two on-chain posts (~0.21 QOR) for nothing, and it is worse than
+      // wasteful: the approval sets `st.approved`, and a stream of dead
+      // requests keeps RENEWING that commitment at `height: tip`, so the live
+      // candidate is refused "already approved another candidate" forever
+      // instead of winning once the commitment expires. On a cold start against
+      // a persisted feed holding hundreds of historical requests this burned
+      // HOST_C from 12.0 to 3.1 QOR in minutes AND wedged the agent so no
+      // takeover could ever complete. A dead request is skipped, never paid for.
+      if (!attemptLive(tip, e.height, this.timeout(o))) { reject("attempt already timed out"); continue; }
       if (e.poster !== evmToQor(cand)) { reject("poster is not the candidate"); continue; }
       if (!o.view.hosts.map(lc).includes(cand) || cand === lc(o.view.holder)) { reject("candidate not an eligible host"); continue; }
       if (lc(o.view.holder) === me) { reject("I am the holder"); continue; }

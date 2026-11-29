@@ -1,0 +1,15 @@
+[Unit]
+Description=LAZARUS watchtower (batch fraud + equivocation)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=lazarus
+WorkingDirectory=/home/lazarus/lazarus/backend
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/pnpm watchtower
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
