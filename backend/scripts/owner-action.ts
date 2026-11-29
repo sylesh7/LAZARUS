@@ -1,13 +1,19 @@
 /**
- * `pnpm owner --action rewind|forget|withdraw|pause|resume [...]` — post a
+ * `pnpm owner:action --action rewind|forget|withdraw|pause|resume [...]` — post a
  * signed OWNER_ACTION. The owner's ML-DSA-87 key signs the `dOa` digest and
  * every host verifies it against the on-chain `ownerPubkey`; the post itself is
  * paid for by OPERATOR, so the owner key never needs gas.
  *
- *   pnpm owner --action rewind  --sources 0x<nodeId>[,0x…]
- *   pnpm owner --action forget  --mem 2
- *   pnpm owner --action withdraw --to qor1… --amount 1.5
- *   pnpm owner --action pause|resume
+ *   pnpm owner:action --action rewind  --sources 0x<nodeId>[,0x…]
+ *   pnpm owner:action --action forget  --mem 2
+ *   pnpm owner:action --action withdraw --to qor1… --amount 1.5
+ *   pnpm owner:action --action pause|resume
+ *
+ * Always `owner:action`, never `pnpm owner`: `owner` is a BUILT-IN npm/pnpm
+ * command (it manages package owners on the registry), so `pnpm owner …` never
+ * reaches this file — it fails with "npm error Manage package owners" and looks
+ * like a broken script. The `owner` entry in package.json is unreachable for
+ * the same reason and only `owner:action` should be used.
  *
  * `--name <agent>` or `--agent 0x…` picks the subject; the default is the
  * newest recorded agent.
@@ -35,7 +41,7 @@ const owner = await account("OWNER");
 const kind = (arg("action") ?? "").toLowerCase() as "rewind" | "forget" | "withdraw" | "pause" | "resume";
 const action = { rewind: ACTION.REWIND, forget: ACTION.FORGET, withdraw: ACTION.WITHDRAW, pause: ACTION.PAUSE, resume: ACTION.RESUME }[kind];
 if (!action) {
-  console.error("usage: pnpm owner --action rewind|forget|withdraw|pause|resume [--name <agent>] [--sources 0x…] [--mem N] [--to addr --amount QOR]");
+  console.error("usage: pnpm owner:action --action rewind|forget|withdraw|pause|resume [--name <agent>] [--sources 0x…] [--mem N] [--to addr --amount QOR]");
   console.error(`agents: ${listAgents().map((a) => a.name).join(", ")}`);
   process.exit(1);
 }
