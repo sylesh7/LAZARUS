@@ -38,8 +38,8 @@ export default function NotFound() {
       </section>
       <CtaBanner
         title="Looking for a proof?"
-        description="Every claim on this site points to a transaction or a file in the repository."
-        ctaLabel="View source"
+        description="The live agent, its rollup batches and every transaction behind them are in the app."
+        ctaLabel="Open the app"
       />
     </main>
   );

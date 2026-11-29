@@ -9,7 +9,7 @@ export default function ProductsShipped() {
       <div className="theme-dark ">
         <section className="section" data-display="OURS">
           <div className="container column-layout y-align-center gap-128 VIkmZq_layout">
-            <ShippedCard value={3} suffix="/5" label="Shares rebuild the key" />
+            <ShippedCard value={3} suffix="" label="Of 5 shares rebuild the key" />
             <div className="row-layout mb-64 absj9q_root ">
               <h2 className="absj9q_title">
                 Signed first. Settled first.{" "}

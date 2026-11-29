@@ -3,21 +3,30 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev -p 5173",
     "build": "next build",
-    "start": "next start",
-    "generate": "node scripts/generate.mjs && prettier --write app components --log-level warn"
+    "start": "next start -p 5173",
+    "generate": "node scripts/generate.mjs && prettier --write app components --log-level warn",
+    "test": "vitest run",
+    "slop": "node scripts/slop-check.mjs",
+    "contract": "node scripts/contract.mjs",
+    "check": "node scripts/check.mjs"
   },
   "dependencies": {
+    "@qorechain/pqc": "0.2.3",
+    "@simplewebauthn/browser": "14.0.0",
     "next": "16.4.6",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "viem": "2.21.54"
   },
   "devDependencies": {
+    "@qorechain/sdk": "0.14.0",
     "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "prettier": "^3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "2.1.8"
   }
 }

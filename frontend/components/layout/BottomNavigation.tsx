@@ -458,7 +458,7 @@ export default function BottomNavigation() {
           },
         ],
         aboutUs: { label: "GitHub", href: "https://github.com/sylesh7/LAZARUS" },
-        cta: { label: "Source" },
+        cta: { label: "Open app" },
         menuButton: { openLabel: "Open menu", closeLabel: "Close menu" },
       }}
     />

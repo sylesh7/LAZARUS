@@ -16,6 +16,10 @@ export const FooterLinkGroup = requireModule(71210).FooterLinkGroup;
 export const Hero = requireModule(90099).Hero;
 export const LedMatrix = requireModule(19085).LedMatrix;
 export const LedStage = requireModule(67730).LedStage;
+// The LED panel frame (status LED, mono label strip, pads) that ShippedCard and Counters wrap around a LedMatrix.
+export const LedPanel = requireModule(28625).f;
+// The landing logo: the animated LED "L" mark and the LAZARUS wordmark, linking home.
+export const Logo = requireModule(38203).B;
 export const LocaleProvider = requireModule(2388).LocaleProvider;
 export const LucideIcon = requireModule(5014).default;
 export const MediaCard = requireModule(97284).MediaCard;
