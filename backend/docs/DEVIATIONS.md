@@ -949,3 +949,24 @@ sync OK in 40.8s — 31 fresh entries
 **This also corrects an earlier claim.** D32 and D37 parallelised the host fan-out and the batch paging with `Promise.all`, described as the reason a request fell from 31s to 8s. `politeFetch` serialises every request in the process to one 140ms slot, so those calls were never concurrent — `Promise.all` only changed the order they queued in. The gain came from the caching, not from the parallelism.
 
 Being a few entries behind is the intended state of this service: that is what `syncSoft` exists for, and nothing unauthenticated is ever served. The caches are therefore built from the feed already on disk, and the sync advances behind them. **`caches warm` now logs in 24s and every endpoint answers in about 1ms.**
+
+---
+
+### D44 — "operator DOWN" with no reason given · 1 Dec 2026
+
+| File | Change |
+|---|---|
+| `scripts/dev-up.sh` | names any service that hit its budget floor, its balance against that floor, and the command that fixes it |
+
+`dev:up` reported `operator DOWN` and nothing else. The cause was in `logs/operator.log`:
+
+```
+balance 49572714   floor 50000000   -> exit 78
+```
+
+**49.57 QOR against a 50 QOR floor.** The operator's floor is ten times a host's, and unlike a host it holds no port, so every status check in this project could only ever say "DOWN". D39 added a floor explanation, but only for `HOST_*` — the two services most likely to be misread were left out.
+
+Two details the first version of this got wrong, both caught before it shipped:
+
+1. **The service name is not the role name.** `watchtower` is funded as `WATCHER`, and `pnpm pay` rejects anything outside `ROLES` — so printing the service name would have handed over a command that fails. The mapping is explicit now.
+2. **Clearing the floor by 1 QOR is not a fix.** The operator spends ≈0.11 QOR per batch, so topping up to 50.5 means exiting again minutes later, mid-demo. The suggested amount clears the floor by 30.

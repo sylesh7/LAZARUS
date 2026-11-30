@@ -110,7 +110,12 @@ for p in 7200 7300 7101 7102 7103 7104 7105; do
   printf "    %-10s :%s  %s\n" "$n" "$p" "$s"
 done
 for svc in watchtower operator; do
-  if pgrep -f "@lazarus/$svc" >/dev/null 2>&1; then w="up"; else w="DOWN"; fi
+  if pgrep -f "@lazarus/$svc" >/dev/null 2>&1; then
+    w="up"
+  else
+    w="DOWN"
+    broke="$broke $svc"
+  fi
   printf "    %-10s %-6s %s\n" "$svc" "" "$w"
 done
 
@@ -119,13 +124,39 @@ done
 # in a log, so say it here along with the command that fixes it.
 if [ -n "$broke" ]; then
   echo ""
-  echo "    these hosts did not start:$broke"
-  if grep -q 'budget-floor' "$LOGS/hosts.log" 2>/dev/null; then
-    echo "    reason: below the 5.00 QOR budget floor. Fund them, then re-run dev:up:"
-    echo "      for r in$broke; do pnpm pay OPERATOR \$r 20 --send; done"
-  else
-    echo "    reason: not the funding floor - see logs/hosts.log"
-  fi
+  echo "    DID NOT START:$broke"
+  # A service that cannot pay its own gas exits 78 rather than pretend to work.
+  # Each has its OWN floor (hosts 5 QOR, the operator 50), and the operator and
+  # watchtower hold no port -- so the status line alone said "DOWN" with no
+  # reason at all. Read the floor and the balance out of the log it happened in.
+  for name in $broke; do
+    # The log file, and the ROLE that `pnpm pay` understands. These are not the
+    # same string: the service is `watchtower`, its funded role is `WATCHER`,
+    # and `pnpm pay` rejects anything not in ROLES -- so printing the service
+    # name would hand over a command that fails.
+    case "$name" in
+      HOST_*)     lf="$LOGS/hosts.log"; role="$name" ;;
+      operator)   lf="$LOGS/operator.log"; role="OPERATOR" ;;
+      watchtower) lf="$LOGS/watchtower.log"; role="WATCHER" ;;
+      *)          lf="$LOGS/$name.log"; role="$name" ;;
+    esac
+    line="$(grep 'budget-floor' "$lf" 2>/dev/null | tail -1)"
+    if [ -n "$line" ]; then
+      bal="$(printf '%s' "$line" | sed -n 's/.*"balance":"\([0-9]*\)".*/\1/p')"
+      flr="$(printf '%s' "$line" | sed -n 's/.*"floor":"\([0-9]*\)".*/\1/p')"
+      # uqor has 6 decimals; show whole QOR so it reads like every other balance.
+      printf "      %-10s below its budget floor: %s QOR of %s QOR needed\n" \
+        "$name" "$((bal / 1000000))" "$((flr / 1000000))"
+      # Clear the floor by 30 QOR, not by 1. Topping up to just above the
+      # floor means exiting again a few minutes later, mid-demo: the operator
+      # spends about 0.11 QOR per batch.
+      need=$(( (flr - bal) / 1000000 + 30 ))
+      echo "                 fix: pnpm pay WATCHER $role $need --send"
+    else
+      echo "      $name did not hit a funding floor - see $lf"
+    fi
+  done
+  echo "    then re-run dev:up, or start just that one (e.g. pnpm operator)"
 fi
 
 echo ""
