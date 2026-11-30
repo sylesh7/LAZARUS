@@ -907,3 +907,45 @@ lazarus-1-api.json             64 entries     348KB   <--
 The guard is not "never persist during a rebuild" — a rebuild that gets further than the file should win, and a cache proven inconsistent at load sets `persistedNext` to 0 so anything may replace it. The rule is only that **persisted progress must not go backwards**, and it applies to `force` as well, because shutdown is where the damage was being done deliberately.
 
 **Found by reading the file sizes, not the code.** Every service shares this class, and the question "why is only the API's cache small" named the bug immediately.
+
+---
+
+### D42 — the feed was synced from two places at once · 30 Nov 2026
+
+| File | Change |
+|---|---|
+| `packages/core/src/feed.ts` | one sync at a time; concurrent callers join it |
+
+`InboxFeed` keeps three fields that must agree — `entries`, `next`, and `acc`, the accumulator at `next-1` — and `syncOnce` advances all three as it reads. It was never reentrant, and the API called it from two places simultaneously: the events loop every 3 seconds (`events.ts:119`) and `syncSoft` on both the startup warm-up and every read. Two interleaved syncs append to `entries` while both advance `next`.
+
+**Every feed fault chased this evening descends from that one omission:**
+
+- the cache holding `next: 2414` with 2417 entries (D25) — blamed there on two API *processes* sharing a scope across a restart, which is why the "fix" never stopped it happening. It is two calls inside one process.
+- the accumulator mismatch that follows, because every later range is then authenticated against the wrong `acc`.
+- the self-heal rebuild that mismatch triggers, which overwrote a complete 3,444-entry cache with a 64-entry one (D41).
+- a sync that simply stopped: 13 REST calls, then silence at 0% CPU with `feed ready` never logged.
+
+A joining caller receives the same `fresh` array, which is correct — those entries are new to it, and they are returned exactly once because only one sync produced them.
+
+---
+
+### D43 — the warm-up was chasing a head that recedes · 30 Nov 2026
+
+| File | Change |
+|---|---|
+| `services/api/src/main.ts` | caches warm from the cached feed; the sync catches up behind them |
+| `packages/core/src/polite.ts` | `LZ_TRACE_FETCH=1` counts REST calls per endpoint shape |
+| `scripts/feed-diag.ts` | times one sync in isolation |
+
+`dev:up` sat at "waiting for caches to warm" until it gave up at 240s, with the API at 0% CPU. Measured, the cause is not a bug but a rate:
+
+```
+cached head 3471 -> chain head 3502   (gap 31)
+sync OK in 40.8s — 31 fresh entries
+```
+
+**1.3 seconds per inbox entry.** Every read in a process is spaced 140ms by `politeFetch`, seven LAZARUS services share one public endpoint, and five hosts post heartbeats continuously — so the inbox head advances at roughly the rate the API can read it. The warm-up chained off `syncSoft`, so "caches warm" could not be logged until a sync *completed*, and a sync completing is not something this deployment can promise.
+
+**This also corrects an earlier claim.** D32 and D37 parallelised the host fan-out and the batch paging with `Promise.all`, described as the reason a request fell from 31s to 8s. `politeFetch` serialises every request in the process to one 140ms slot, so those calls were never concurrent — `Promise.all` only changed the order they queued in. The gain came from the caching, not from the parallelism.
+
+Being a few entries behind is the intended state of this service: that is what `syncSoft` exists for, and nothing unauthenticated is ever served. The caches are therefore built from the feed already on disk, and the sync advances behind them. **`caches warm` now logs in 24s and every endpoint answers in about 1ms.**

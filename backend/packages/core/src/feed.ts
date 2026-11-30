@@ -68,6 +68,8 @@ export class InboxFeed {
    * read AT LEAST as far. See `persist`.
    */
   private persistedNext = 0n;
+  /** The sync currently running, if any. See `sync`. */
+  private inFlight?: Promise<FeedEntry[]>;
 
   /**
    * Drop everything and read the inbox again from sequence 1. The accumulator
@@ -135,6 +137,39 @@ export class InboxFeed {
    * than the fault it is recovering from.
    */
   async sync(): Promise<FeedEntry[]> {
+    // D42: ONE sync at a time, and everyone else joins it.
+    //
+    // This class keeps three fields that must agree — `entries`, `next` and
+    // `acc`, the accumulator AT next-1 — and `syncOnce` advances all three as
+    // it reads. It was never reentrant, and the API called it from two places
+    // at once: the events loop every 3 seconds (events.ts) and `syncSoft` on
+    // the startup warm-up and on reads. Two interleaved syncs append to
+    // `entries` while both advance `next`, so the three fields drift apart.
+    //
+    // Every feed symptom chased this evening comes from that:
+    //   - the cache with `next: 2414` and 2417 entries (D25). That was blamed
+    //     on two API PROCESSES sharing a scope across a restart; it is two
+    //     calls inside ONE process, which is why it kept happening.
+    //   - the accumulator mismatch that followed, since every later range is
+    //     authenticated against the wrong `acc`.
+    //   - the self-heal rebuild that mismatch triggers, which then overwrote a
+    //     complete 3,444-entry cache with a 64-entry one (D41).
+    //   - and finally a sync that simply stopped: 13 REST calls, then silence
+    //     at 0% CPU, with `feed ready` never logged.
+    //
+    // A joiner gets the same `fresh` array, which is what it wants: the entries
+    // ARE new to it, and they are returned exactly once because only one sync
+    // produced them.
+    if (this.inFlight) return await this.inFlight;
+    this.inFlight = this.syncExclusive();
+    try {
+      return await this.inFlight;
+    } finally {
+      this.inFlight = undefined;
+    }
+  }
+
+  private async syncExclusive(): Promise<FeedEntry[]> {
     if (this.rebuilding) {
       this.rebuilding = false;
       return await this.quietly();

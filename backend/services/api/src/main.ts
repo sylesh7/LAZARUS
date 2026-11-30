@@ -61,16 +61,31 @@ startEvents(feed, app.log); // Phase 31
 // already authenticated and refreshes behind the request. The port is up in
 // about a second; the feed fills in behind it.
 await app.listen({ port: Number(process.env.LZ_API_PORT ?? 7300), host: "0.0.0.0" });
-void syncSoft(feed, app.log).then(async () => {
+
+// D43: warm the caches from the feed we ALREADY have. Do not wait for a sync.
+//
+// The warm-up used to chain off `syncSoft`, so "caches warm" could not be
+// logged until a full sync finished. It never did, and the reason is not a bug
+// to fix but a rate to respect: reading one inbox entry from the public
+// endpoint costs about 1.3s (measured: 31 entries in 40.8s), every read in the
+// process is spaced 140ms by `politeFetch`, and seven LAZARUS services share
+// that one endpoint. Meanwhile five hosts post heartbeats continuously, so the
+// inbox head keeps moving. The API was chasing a head that recedes as fast as
+// it advances, and `dev:up` sat at "waiting for caches to warm" until it gave
+// up at 240s.
+//
+// Being a few entries behind is the normal, intended state of this service -
+// that is exactly what `syncSoft` is for, and nothing unauthenticated is ever
+// served. So the caches are built from the cached feed immediately, and the
+// sync catches up behind them. The console is usable in seconds and gets
+// fresher on its own.
+const base = `http://127.0.0.1:${Number(process.env.LZ_API_PORT ?? 7300)}`;
+void (async () => {
+  for (const path of ["/v1/agents", "/v1/batches"]) await fetch(base + path).catch(() => undefined);
+  app.log.info({ head: feed.head.toString() }, "caches warm");
+})();
+
+// Separately, and without blocking any of the above, catch up to the chain.
+void syncSoft(feed, app.log).then(() => {
   app.log.info({ head: feed.head.toString() }, "feed ready");
-  // D37: warm the expensive caches so the FIRST person to open the console does
-  // not pay for them. Cold, /v1/agents is ~13s (observe plus the host fan-out)
-  // and /v1/batches ~15s; warm, both are ~1ms. Nothing here blocks the port,
-  // which is already listening, and a failure is ignored — the endpoints
-  // compute on demand exactly as before.
-  const base = `http://127.0.0.1:${Number(process.env.LZ_API_PORT ?? 7300)}`;
-  for (const path of ["/v1/agents", "/v1/batches"]) {
-    await fetch(base + path).catch(() => undefined);
-  }
-  app.log.info("caches warm");
 });
