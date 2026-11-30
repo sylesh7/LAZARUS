@@ -33,13 +33,25 @@ async function hostStatus(role: string): Promise<any | undefined> {
 }
 
 /** All batches 0..n-1 (getBatch throws past the last index). */
+/**
+ * Every batch of a rollup, oldest first.
+ *
+ * D37: this used to fetch one index at a time until a 404 — 37 sequential REST
+ * round trips once the operator had drained its backlog, about 15 seconds for
+ * `/v1/batches`. The chain does not tell us how many there are, so a gap is
+ * still the end marker, but a WINDOW of indexes can be asked for at once:
+ * fetch a page in parallel, stop at the first missing index in it.
+ */
 export async function listBatches(rest: ReturnType<typeof makeRest>, rollupId: string, startIndex = 0) {
+  const PAGE = 24;
   const out: any[] = [];
-  for (let i = startIndex; ; i++) {
-    try {
-      out.push(await rest.getBatch(rollupId, i));
-    } catch {
-      return out;
+  for (let base = startIndex; ; base += PAGE) {
+    const page = await Promise.all(
+      Array.from({ length: PAGE }, (_, k) => rest.getBatch(rollupId, base + k).catch(() => undefined)),
+    );
+    for (const b of page) {
+      if (!b) return out; // first gap: nothing beyond it
+      out.push(b);
     }
   }
 }

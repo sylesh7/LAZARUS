@@ -46,7 +46,13 @@ export async function syncSoft(feed: InboxFeed, log?: { warn: (o: unknown, m: st
   // rather than starting another. Outside the window a read is served straight
   // from the feed already in memory.
   const now = Date.now();
-  if (inFlight) return inFlight;
+  // D36: do NOT await a sync that is already running. A read joining it waits
+  // for the whole thing — which, on a cold feed, is thousands of inbox entries
+  // over REST. That is exactly the block that binding the port early was meant
+  // to remove: :7300 came up in 4s and then every request hung for 90s anyway.
+  // A read serves what the feed has already authenticated; the sync fills in
+  // behind it.
+  if (inFlight) return;
   if (now - lastSyncAt < SYNC_TTL_MS) return;
 
   inFlight = (async () => {

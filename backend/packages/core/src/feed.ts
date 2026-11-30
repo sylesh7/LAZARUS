@@ -213,6 +213,12 @@ export class InboxFeed {
         fresh.push(e);
       });
       this.next = to + 1n;
+      // D38: checkpoint progress as we go. A cold rebuild takes minutes, and
+      // persisting only at the END meant a service stopped part-way through
+      // lost every entry it had read and started from zero next time. The
+      // throttle inside `persist` keeps this to roughly once a minute, so the
+      // 17 MB write stays off the hot path while the work becomes durable.
+      this.persist();
     }
     if (fresh.length) {
       this.persist();
@@ -234,6 +240,11 @@ export class InboxFeed {
    * once a minute. Losing the last minute of it costs a slightly longer sync on
    * the next start, nothing more.
    */
+  /** Write the cache now, ignoring the throttle. Call before exiting. */
+  save(): void {
+    this.persist(true);
+  }
+
   private persist(force = false): void {
     const now = Date.now();
     if (!force && now - this.lastPersist < PERSIST_EVERY_MS) return;
