@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
+import { memo } from "./cache.js";
 import { syncSoft } from "./soft.js";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
@@ -45,6 +46,9 @@ export async function listBatches(rest: ReturnType<typeof makeRest>, rollupId: s
 
 /** EVM native values are 18-decimal wei; QOR amounts elsewhere are 6-decimal uqor. */
 const WEI_PER_UQOR = 1_000_000_000_000n;
+
+/** How long a read result is reused. Chain state moves slower than this. */
+const TTL = Number(process.env.LZ_API_CACHE_MS ?? 4_000);
 
 export async function summarize(feed: InboxFeed, mirror: Mirror, agentId: Hex): Promise<AgentDetail> {
   const tip = BigInt(await makeRest().getLatestHeight());
@@ -189,21 +193,23 @@ export function readRoutes(app: FastifyInstance, feed: InboxFeed) {
   app.get("/v1/agents", async () => {
     await syncSoft(feed, app.log);
     // Agents are independent of each other too, so they summarise together.
-    return await Promise.all(listAgents().map((a) => summarize(feed, mirror, a.agentId)));
+    return memo("agents", TTL, () => Promise.all(listAgents().map((a) => summarize(feed, mirror, a.agentId))));
   });
 
   app.get<{ Params: { id: Hex } }>("/v1/agents/:id", async (req) => {
     await syncSoft(feed, app.log);
-    const d = await summarize(feed, mirror, req.params.id);
-    const mem = await memoryOf(feed, req.params.id);
-    d.suspicious = (mem.nodes ?? []).filter((n: any) => n.flags.includes("suspicious")).map((n: any) => ({ nodeId: n.id, preview: n.preview }));
-    d.done = (mem as any).done ?? false;
-    return d;
+    return memo(`agent:${req.params.id}`, TTL, async () => {
+      const d = await summarize(feed, mirror, req.params.id);
+      const mem = await memoryOf(feed, req.params.id);
+      d.suspicious = (mem.nodes ?? []).filter((n: any) => n.flags.includes("suspicious")).map((n: any) => ({ nodeId: n.id, preview: n.preview }));
+      d.done = (mem as any).done ?? false;
+      return d;
+    });
   });
 
   app.get<{ Params: { id: Hex } }>("/v1/agents/:id/memory", async (req) => {
     await syncSoft(feed, app.log);
-    return memoryOf(feed, req.params.id);
+    return memo(`memory:${req.params.id}`, TTL, () => memoryOf(feed, req.params.id));
   });
 
   app.get<{ Params: { id: Hex }; Querystring: { limit?: string } }>("/v1/agents/:id/timeline", async (req) => {
@@ -229,7 +235,7 @@ export function readRoutes(app: FastifyInstance, feed: InboxFeed) {
   });
 
   app.get("/v1/batches", async () => {
-    const list = await listBatches(makeRest(), ROLLUP_ID);
+    const list = await memo("batches", TTL, () => listBatches(makeRest(), ROLLUP_ID));
     return list.map((b) => ({
       index: b.batchIndex,
       status: b.status,

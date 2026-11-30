@@ -48,9 +48,29 @@ export async function observe(feed: InboxFeed, agentId: Hex, tip: bigint): Promi
     const key = `${e.seq}`;
     let ok = verified.get(key);
     if (ok === undefined) {
-      const d = dHb(D, { agentId, epoch: b.epoch, seq: b.seq, host: b.host, leaseUntil: b.leaseUntil, checkpoint: b.checkpoint });
-      ok = await verifyByChainKey(b.host, d, b.sig).catch(() => false);
-      verified.set(key, ok);
+      // D35: only the CURRENT epoch's heartbeats are worth verifying. Both
+      // consumers of `hbs` discard the rest before they ever look at
+      // `verified` — `leaseOf` opens with `if (h.epoch !== agent.epoch)
+      // continue`, and the API's `lastHeartbeat` filters the same way — so a
+      // signature checked for a past epoch is pure waste.
+      //
+      // It was not cheap waste. This verified EVERY heartbeat in the agent's
+      // history on a cold start: thousands of ML-DSA-87 verifications,
+      // single-threaded, blocking the event loop. /v1/agents did it for every
+      // agent and never finished inside 60s, so no page in the console could
+      // load and no cache could help, because the first computation had to
+      // succeed before there was anything to cache.
+      //
+      // A past-epoch heartbeat is marked unverified rather than dropped, so
+      // `hbs` keeps its shape for anything that counts entries. Nothing treats
+      // that flag as proof of invalidity: every reader filters by epoch first.
+      if (b.epoch !== view.epoch) {
+        ok = false;
+      } else {
+        const d = dHb(D, { agentId, epoch: b.epoch, seq: b.seq, host: b.host, leaseUntil: b.leaseUntil, checkpoint: b.checkpoint });
+        ok = await verifyByChainKey(b.host, d, b.sig).catch(() => false);
+        verified.set(key, ok);
+      }
     }
     hbs.push({ epoch: b.epoch, seq: b.seq, host: b.host, leaseUntil: b.leaseUntil, checkpoint: b.checkpoint, height: e.height, verified: ok, entry: e });
   }
