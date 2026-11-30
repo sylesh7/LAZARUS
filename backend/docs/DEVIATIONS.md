@@ -834,3 +834,22 @@ Every number in that first answer came from the facts object. The model was give
 3. **The evidence pack reports takeover timing as well as resume timing,** and the total resurrection count, because the median of one measured run is not a statistic and the document should not imply that it is.
 
 **Measured numbers now in `COSTS.md`:** ≈ 275 QOR of fees across 1,024 transactions; a post is ≈ 0.105 QOR; `recordTakeover` ≈ 0.17; the `demo` profile ≈ **47 QOR/hour/agent**, `steady` ≈ 15, paused **0**. And the ratio that matters: **439 takeover requests and 249 approvals for 50 actual takeovers** — the rank-stagger rule not applying to a long-dead lease, which is the single biggest saving available.
+
+---
+
+### D39 — `dev:down` never killed the operator · 30 Nov 2026
+
+| File | Change |
+|---|---|
+| `scripts/dev-down.sh` | rewritten: kills the operator, TERM-then-KILL, sweeps orphans by checkout path, verifies |
+| `scripts/dev-up.sh` | teardown delegated to `dev-down.sh`; waits for `caches warm`; names an underfunded host and prints the command that fixes it |
+
+**The operator was missing from both `pkill` patterns.** `dev:down` printed `done` and the operator kept running. It holds no port, so every status table in this project reported it dead while it carried on submitting batches at ≈ 0.11 QOR each. That is where OPERATOR's unexplained drain from 161 → 109 QOR came from, and it was found only by listing processes by hand after a teardown that claimed success.
+
+**Three fixes beyond adding the missing name:**
+
+1. **Orphans are swept by checkout path, not by service name.** The pattern list missed the operator because it matched `pnpm --filter @lazarus/operator start` — but when that wrapper dies first, its `tsx src/main.ts` child survives with a command line that matches none of the service patterns. Name-based matching cannot see that process; path-based matching can. The script's own pid and its pnpm parent are excluded, or it would kill itself partway through and leave exactly the orphans it exists to prevent.
+2. **SIGTERM, wait, then SIGKILL.** The API saves its ~18MB inbox feed synchronously on SIGTERM. Killing it faster than that write costs a multi-minute rebuild from the chain on the next start. `dev:down` now waits up to 12s for the save and then reports the cache's age and size, because a silently missing cache is indistinguishable from a slow console.
+3. **One teardown path.** `dev:up` had its own duplicate pattern list. The two drifted — that is how the operator went missing from one and not the other — so `dev:up` now calls `dev-down.sh`.
+
+**`dev:up` now waits for `caches warm` rather than for the port.** Binding :7300 is not the same as being ready: the port came up in 4s and the first page load still blocked for minutes behind the cold-feed warm-up. Waiting for the port and then handing over was an instruction to open the console at the one moment it was guaranteed to be slow.

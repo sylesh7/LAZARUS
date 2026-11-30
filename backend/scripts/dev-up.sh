@@ -16,11 +16,11 @@ mkdir -p "$LOGS"
 # gas burn roughly triples for no demo benefit.
 export LZ_SKIP_AGENTS="${LZ_SKIP_AGENTS:-researcher-1,researcher-2}"
 
+# One teardown path, not two. These lists drifted apart once already — dev-down
+# had no `operator` in it — and a stale service surviving a restart is the
+# hardest kind of bug to see, because the status table says everything is fine.
 echo "==> stopping anything already running"
-pkill -f 'run-hosts' 2>/dev/null
-pkill -f '@lazarus/(api|content|watchtower|host|operator)' 2>/dev/null
-pkill -f 'pnpm (api|content|watchtower|operator)' 2>/dev/null
-sleep 4
+bash "$(dirname "$0")/dev-down.sh" 2>&1 | sed 's/^/  /'
 
 start() {
   name="$1"
@@ -62,21 +62,71 @@ wait_for() {
 wait_for "content :7200" "http://127.0.0.1:7200/catalog"   45
 wait_for "api :7300"     "http://127.0.0.1:7300/v1/config" 150
 
+# Binding :7300 is NOT the same as being fast. The first read of a cold feed
+# rebuilds it from the chain, and the console's first page load used to collide
+# with that warm-up — which is why :7300 answered in 4s and the browser still
+# sat there for minutes. main.ts warms /v1/agents and /v1/batches in the
+# background and logs "caches warm" once they are memoised, so wait for that
+# here instead of making whoever runs this remember a second command.
+echo "==> waiting for caches to warm"
+i=0
+warm=""
+while [ "$i" -lt 240 ]; do
+  if grep -q 'caches warm' "$LOGS/api.log" 2>/dev/null; then
+    warm="yes"
+    echo "    caches warm after ${i}s - the console is instant from here"
+    break
+  fi
+  i=$((i + 1))
+  sleep 1
+done
+if [ -z "$warm" ]; then
+  echo "    WARNING: still cold after ${i}s - the first page load will be slow."
+  echo "             a cold rebuild is minutes; check logs/api.log for 'feed ready'."
+fi
+
 echo ""
 echo "==> status"
-for p in 7200 7300 7101 7102 7103 7104 7105; do
-  if lsof -iTCP:"$p" -sTCP:LISTEN -P >/dev/null 2>&1; then s="up"; else s="DOWN"; fi
-  case "$p" in
-    7200) n="content" ;;
-    7300) n="api" ;;
-    *)    n="host" ;;
+role_of() {
+  case "$1" in
+    7200) echo "content" ;;
+    7300) echo "api" ;;
+    7101) echo "HOST_A" ;;
+    7102) echo "HOST_B" ;;
+    7103) echo "HOST_C" ;;
+    7104) echo "HOST_D" ;;
+    7105) echo "HOST_E" ;;
   esac
+}
+broke=""
+for p in 7200 7300 7101 7102 7103 7104 7105; do
+  n="$(role_of "$p")"
+  if lsof -iTCP:"$p" -sTCP:LISTEN -P >/dev/null 2>&1; then
+    s="up"
+  else
+    s="DOWN"
+    case "$n" in HOST_*) broke="$broke $n" ;; esac
+  fi
   printf "    %-10s :%s  %s\n" "$n" "$p" "$s"
 done
 for svc in watchtower operator; do
   if pgrep -f "@lazarus/$svc" >/dev/null 2>&1; then w="up"; else w="DOWN"; fi
   printf "    %-10s %-6s %s\n" "$svc" "" "$w"
 done
+
+# A host that cannot pay its own gas exits 78 rather than pretend to hold a
+# lease it cannot renew. That is the right behaviour, but the reason is buried
+# in a log, so say it here along with the command that fixes it.
+if [ -n "$broke" ]; then
+  echo ""
+  echo "    these hosts did not start:$broke"
+  if grep -q 'budget-floor' "$LOGS/hosts.log" 2>/dev/null; then
+    echo "    reason: below the 5.00 QOR budget floor. Fund them, then re-run dev:up:"
+    echo "      for r in$broke; do pnpm pay OPERATOR \$r 20 --send; done"
+  else
+    echo "    reason: not the funding floor - see logs/hosts.log"
+  fi
+fi
 
 echo ""
 echo "    skipping agents: $LZ_SKIP_AGENTS"
