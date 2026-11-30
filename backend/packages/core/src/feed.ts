@@ -63,6 +63,11 @@ export class InboxFeed {
   private healed = false;
   private rebuilding = false;
   private lastPersist = 0;
+  /**
+   * The `next` already on disk. A cache is only ever replaced by one that has
+   * read AT LEAST as far. See `persist`.
+   */
+  private persistedNext = 0n;
 
   /**
    * Drop everything and read the inbox again from sequence 1. The accumulator
@@ -99,6 +104,7 @@ export class InboxFeed {
       // events that happened yesterday.
       this.rebuilding = true;
     } else if (p) {
+      this.persistedNext = p.next;
       this.next = p.next;
       this.acc = p.acc;
       for (const e of p.entries) {
@@ -246,9 +252,31 @@ export class InboxFeed {
   }
 
   private persist(force = false): void {
+    // D41: NEVER replace a cache with one that has read less of the inbox.
+    //
+    // This is what made the console slow over and over, and it destroyed the
+    // thing that was supposed to prevent it. `sync()` self-heals an
+    // unauthenticatable cache by resetting to sequence 1 and re-reading — fine
+    // in itself — but the rebuild then checkpoints its progress (D38) and
+    // `save()` runs on shutdown, so a feed 64 entries into a rebuild wrote
+    // itself over a COMPLETE 3,444-entry cache. Measured on disk: every other
+    // service held 19MB/3,444 entries while the API's had collapsed to
+    // 348KB/64. The next start then had nothing to resume from and replayed
+    // the whole chain — minutes of CPU, which is what was cooking the laptop.
+    //
+    // The guard is not "don't persist during a rebuild": a rebuild that gets
+    // further than the file SHOULD win, and a genuinely corrupt cache is
+    // discarded at load, which sets `persistedNext` to 0 and lets anything
+    // replace it. The rule is only that progress must not go backwards.
+    //
+    // It applies to `force` too. Shutdown is exactly when the damage happened:
+    // the partial rebuild was saved deliberately, by the code meant to protect
+    // the cache.
+    if (this.next < this.persistedNext) return;
     const now = Date.now();
     if (!force && now - this.lastPersist < PERSIST_EVERY_MS) return;
     this.lastPersist = now;
+    this.persistedNext = this.next;
     writeJson(this.file, {
       next: this.next,
       acc: typeof this.acc === "string" ? this.acc : hex(this.acc),

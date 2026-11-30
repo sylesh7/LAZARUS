@@ -19,7 +19,7 @@ export const checks: Check[] = [
       const p = providerL2();
       const feed = new InboxFeed(undefined, "gate");
       await feed.sync();
-      const m = new Mirror(feed);
+      const m = new Mirror(feed, undefined, { name: "gate" });
       m.catchUp();
       const { nonce, balance } = m.account(p.accountId);
       if (balance < AMOUNT) throw new Error(`provider L2 balance ${balance} < ${AMOUNT}; run Phase 14 first`);

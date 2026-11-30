@@ -11,7 +11,7 @@ import { PAGES, PRICE_UQOR } from "./pages.js";
 const log = logger("content");
 const provider = providerL2();
 const feed = new InboxFeed(undefined, "content");
-const mirror = new Mirror(feed);
+const mirror = new Mirror(feed, undefined, { track: true, name: "content" });
 const used = new Set<string>();
 
 async function sync() {

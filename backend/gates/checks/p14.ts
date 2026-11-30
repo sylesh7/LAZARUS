@@ -12,7 +12,7 @@ async function waitMirror(pred: (m: Mirror) => boolean): Promise<Mirror> {
   for (let i = 0; i < 30; i++) {
     const feed = new InboxFeed(undefined, "gate");
     await feed.sync();
-    const m = new Mirror(feed);
+    const m = new Mirror(feed, undefined, { name: "gate" });
     m.catchUp();
     if (pred(m)) return m;
     await new Promise((r) => setTimeout(r, 3000));

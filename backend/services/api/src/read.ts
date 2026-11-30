@@ -9,7 +9,8 @@ import { controlAddress, read } from "@lazarus/core/control";
 import { listAgents } from "@lazarus/core/genesis";
 import { observe } from "@lazarus/core/observe";
 import { rankOf } from "@lazarus/core/lease";
-import { Mirror } from "@lazarus/core/mirror";
+import type { Mirror } from "@lazarus/core/mirror";
+import { apiMirror } from "./mirror.js";
 import { makeRest } from "@lazarus/core/rest";
 import { receiptFor, verifyReceipt } from "@lazarus/core/receipts";
 import { loadPeers } from "@lazarus/core/peers";
@@ -187,7 +188,7 @@ export async function memoryOf(feed: InboxFeed, agentId: Hex) {
 }
 
 export function readRoutes(app: FastifyInstance, feed: InboxFeed) {
-  const mirror = new Mirror(feed);
+  const mirror = apiMirror(feed);
   app.get("/v1/config", async () => ({
     chainId: NET.chainId,
     evmChainId: NET.evmChainId,

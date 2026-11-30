@@ -8,6 +8,7 @@ import { readRoutes } from "./read.js";
 import { startEvents, eventRoutes } from "./events.js";
 import { voiceRoutes } from "./voice.js";
 import { demoRoutes } from "./demo.js";
+import { apiMirror } from "./mirror.js";
 
 const app = Fastify({ logger: { level: "info" }, bodyLimit: 1024 * 1024 });
 await app.register(cors, { origin: ORIGINS, credentials: false });
@@ -26,7 +27,14 @@ for (const sig of ["SIGINT", "SIGTERM"] as const) {
   process.once(sig, () => {
     try {
       feed.save();
-      app.log.info({ head: feed.head.toString() }, "feed cache saved on shutdown");
+      // D40: and the qledger mirror, which is the OTHER cold cost. The feed
+      // cache made `feed.sync` instant and left a 44s inbox replay behind it,
+      // so /v1/agents still took a minute on the first call after a restart.
+      apiMirror(feed).persist(true);
+      app.log.info(
+        { head: feed.head.toString(), mirror: apiMirror(feed).appliedSeq.toString() },
+        "feed cache and mirror snapshot saved on shutdown",
+      );
     } catch {
       /* exiting anyway */
     }

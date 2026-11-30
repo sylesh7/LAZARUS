@@ -853,3 +853,57 @@ Every number in that first answer came from the facts object. The model was give
 3. **One teardown path.** `dev:up` had its own duplicate pattern list. The two drifted — that is how the operator went missing from one and not the other — so `dev:up` now calls `dev-down.sh`.
 
 **`dev:up` now waits for `caches warm` rather than for the port.** Binding :7300 is not the same as being ready: the port came up in 4s and the first page load still blocked for minutes behind the cold-feed warm-up. Waiting for the port and then handing over was an instruction to open the console at the one moment it was guaranteed to be slow.
+
+---
+
+### D40 — the inbox was replayed for nobody, twice, every start · 30 Nov 2026
+
+| File | Change |
+|---|---|
+| `packages/core/src/mirror.ts` | `executed` tracking is opt-in; ledger state snapshotted to disk |
+| `services/api/src/mirror.ts` | **new** — the API's single mirror |
+| `services/api/src/read.ts`, `voice.ts` | both use that one instance |
+| `services/api/src/main.ts` | snapshot saved on SIGINT/SIGTERM |
+| `services/content/src/main.ts` | opts in to `track`, the only consumer of `executed` |
+| `services/host/src/main.ts`, `gates/checks/p14.ts`, `p17.ts` | named snapshots |
+| `scripts/mirror-selftest.ts` | `pnpm mirror:selftest` |
+
+Measured on the real 3,404-entry feed:
+
+```
+A full replay, tracking on    179.4s     <- what it did
+B full replay, tracking off    77.5s     <- dropping the unread root()
+D restored from a snapshot      0.06s    <- with persistence
+```
+
+**Three defects, all of them work done for no reader:**
+
+1. **`root()` ran twice per entry to populate a field the process never read.** It exists only to answer "did this entry change the ledger", which is `executed`, and `executed` has exactly one consumer in the codebase: the content service's payment check. The API and the hosts never touch it. `root()` rebuilds a Merkle tree over every account, so **57% of the replay was computed for nobody.** Tracking is now opt-in, and the self-test asserts the ledger is bit-identical with it off.
+2. **The API built TWO mirrors.** `read.ts` and `voice.ts` each did `new Mirror(feed)`, so one process replayed the same 3,404 entries twice into byte-identical state. It stayed hidden because `voice.ts` never calls a method on its mirror — it only passes it to `summarize`, so searching for `mirror.` finds nothing. There is one correct instance per (process, rollup, feed), so construction moved behind `apiMirror()`.
+3. **The feed was cached and the mirror was not.** Half the cold-start problem had been solved and the other half left in place, which is why fixing `feed.sync` moved the wait from 7.5 minutes to 4 and no further.
+
+**A snapshot is state without its derivation, so it is checked before it is trusted.** `tipPayloadHash` must match the feed's entry at `appliedSeq` — if the feed was rebuilt and diverged, the snapshot describes a state this feed never passed through. The stored root must match the root recomputed from the restored accounts. A snapshot ahead of the feed head is refused outright, since replaying onto it would double-apply entries. Any failure replays from sequence 1 rather than repairing. `pnpm mirror:selftest` proves a restored snapshot equals a full replay on every field — root, balances, nonces, withdrawals, `executed`.
+
+**What this does not fix:** seven processes each hold their own feed and mirror for the same inbox, so the *first* start after this change pays seven simultaneous replays and took 248s contended. Every start after that is seconds. Sharing one derivation across services is a real design change, not a tuning fix, and is not attempted here.
+
+---
+
+### D41 — the cache that protected startup was overwriting itself · 30 Nov 2026
+
+| File | Change |
+|---|---|
+| `packages/core/src/feed.ts` | a cache is never replaced by one that has read less of the inbox |
+
+**On disk, after an evening of restarts:**
+
+```
+lazarus-1-watchtower.json   3,444 entries   19431KB
+lazarus-1-host-HOST_A.json  3,444 entries   19431KB
+lazarus-1-api.json             64 entries     348KB   <--
+```
+
+`sync()` self-heals a cache it cannot authenticate by resetting to sequence 1 and re-reading. That is right. But the rebuild then checkpoints its progress (D38), and `save()` runs on shutdown (also D38) — so a feed 64 entries into a rebuild **wrote itself over a complete 3,444-entry cache**. The next start had nothing to resume from and replayed the entire chain history: minutes of CPU, a hot laptop, and the exact symptom the cache was added to prevent. Both halves were added as performance fixes; together they deleted the thing they were protecting.
+
+The guard is not "never persist during a rebuild" — a rebuild that gets further than the file should win, and a cache proven inconsistent at load sets `persistedNext` to 0 so anything may replace it. The rule is only that **persisted progress must not go backwards**, and it applies to `force` as well, because shutdown is where the damage was being done deliberately.
+
+**Found by reading the file sizes, not the code.** Every service shares this class, and the question "why is only the API's cache small" named the bug immediately.
