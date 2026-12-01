@@ -43,7 +43,8 @@
     "dev:up": "bash scripts/dev-up.sh",
     "dev:down": "bash scripts/dev-down.sh",
     "dev:logs": "tail -f logs/*.log",
-    "mirror:selftest": "tsx scripts/mirror-selftest.ts"
+    "mirror:selftest": "tsx scripts/mirror-selftest.ts",
+    "share:bundle": "bash scripts/share-bundle.sh"
   },
   "dependencies": {
     "@cosmjs/stargate": "0.39.0",
