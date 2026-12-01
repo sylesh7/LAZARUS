@@ -1,4 +1,4 @@
-import { QledgerLedger, executeQledger, type QledgerWithdrawal } from "@qorechain/rdk";
+import { QLEDGER_DEPOSIT_POSTER_PREFIX, QledgerLedger, decodeQledgerTx, executeQledger, type QledgerWithdrawal } from "@qorechain/rdk";
 import { NET, ROLLUP_ID } from "./env.js";
 import { bytes } from "./bytes.js";
 import type { FeedEntry, InboxFeed } from "./feed.js";
@@ -33,6 +33,13 @@ export class Mirror {
   }
 
   private apply(e: FeedEntry): void {
+    // executeQledger ignores anything that is neither a deposit nor a decodable qledger tx. Skip
+    // those here: each call computes the state root three times, and almost every inbox entry is
+    // a heartbeat or approval, so replaying them froze every service for minutes at startup.
+    if (!e.poster.startsWith(QLEDGER_DEPOSIT_POSTER_PREFIX) && !decodeQledgerTx(e.payload)) {
+      this.applied = e.seq;
+      return;
+    }
     const before = this.ledger.root();
     const res = executeQledger({ chainId: NET.chainId, rollupId: this.rollupId }, this.ledger, [
       { height: e.height, poster: e.poster, payload: e.payload },

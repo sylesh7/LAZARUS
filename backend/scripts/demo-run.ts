@@ -11,6 +11,7 @@
  * (`pnpm attack:bad-batch`, `pnpm attack:clone`), and their evidence is picked
  * up by the pack.
  */
+import { SHELL } from "@lazarus/core/platform";
 import { spawnSync } from "node:child_process";
 import { listAgents } from "@lazarus/core/genesis";
 import { HOST_ROLES, account } from "@lazarus/core/env";
@@ -20,7 +21,7 @@ import { uqorToQor } from "@lazarus/core/bytes";
 
 const sh = (cmd: string, args: string[]) => {
   console.log(`\n$ ${cmd} ${args.join(" ")}`);
-  const r = spawnSync(cmd, args, { stdio: "inherit" });
+  const r = spawnSync(cmd, args, { shell: SHELL, stdio: "inherit" });
   if (r.status !== 0) throw new Error(`${cmd} ${args.join(" ")} failed`);
 };
 const wait = (ms: number, why: string) => {
@@ -55,7 +56,7 @@ sh("pnpm", ["-s", "tsx", "scripts/kill-holder.ts", agent.agentId]);
 sh("pnpm", ["gate", "25", "--redo", "p25-resurrection"]);
 
 // 4. surgical rewind of the poisoned source
-const audit = spawnSync("pnpm", ["-s", "owner:audit", agent.agentId], { encoding: "utf8" });
+const audit = spawnSync("pnpm", ["-s", "owner:audit", agent.agentId], { shell: SHELL, encoding: "utf8" });
 if (audit.status !== 0) throw new Error(audit.stderr || audit.stdout);
 const snap = JSON.parse(audit.stdout.slice(audit.stdout.indexOf("{")));
 const bad = snap.nodes.find((x: any) => (x.flags ?? []).includes("suspicious"));

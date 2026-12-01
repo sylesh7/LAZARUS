@@ -1,3 +1,4 @@
+import { SHELL } from "@lazarus/core/platform";
 import { spawnSync } from "node:child_process";
 import { keccak256, toBytes, type Hex } from "viem";
 import { account, NET } from "@lazarus/core/env";
@@ -17,7 +18,7 @@ export const checks: Check[] = [
     title: "deploy LazarusControl to Diana",
     kind: "paid",
     run: async () => {
-      const r = spawnSync("pnpm", ["deploy:control"], { stdio: "inherit" });
+      const r = spawnSync("pnpm", ["deploy:control"], { shell: SHELL, stdio: "inherit" });
       if (r.status !== 0) throw new Error("deploy failed");
       return { address: controlAddress() };
     },

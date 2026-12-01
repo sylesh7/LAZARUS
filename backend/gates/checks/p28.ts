@@ -1,3 +1,4 @@
+import { SHELL } from "@lazarus/core/platform";
 import { spawnSync } from "node:child_process";
 import { listAgents } from "@lazarus/core/genesis";
 import { InboxFeed } from "@lazarus/core/feed";
@@ -33,7 +34,7 @@ export const checks: Check[] = [
       const last = surg.at(-1)!.post!.body;
       ctx.log(`subject ${subject.name}, surgery removed ${(last.removed as string[]).length} nodes`);
 
-      const out = spawnSync("pnpm", ["-s", "owner:audit", subject.agentId], { encoding: "utf8" });
+      const out = spawnSync("pnpm", ["-s", "owner:audit", subject.agentId], { shell: SHELL, encoding: "utf8" });
       if (out.status !== 0) throw new Error(out.stderr || out.stdout);
       const snap = JSON.parse(out.stdout.slice(out.stdout.indexOf("{")));
 

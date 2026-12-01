@@ -1,3 +1,4 @@
+import { SHELL } from "@lazarus/core/platform";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -19,7 +20,7 @@ async function loadChecks(phase: number): Promise<Check[]> {
 }
 
 function runVitest(files: string[]): boolean {
-  const r = spawnSync("pnpm", ["exec", "vitest", "run", ...files], { stdio: "inherit" });
+  const r = spawnSync("pnpm", ["exec", "vitest", "run", ...files], { shell: SHELL, stdio: "inherit" });
   return r.status === 0;
 }
 

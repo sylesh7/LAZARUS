@@ -13,6 +13,7 @@
  * Secrets are read from ~/.lazarus/funder.env (mode 600, outside the repo).
  * Nothing secret is printed.
  */
+import { assertPrivate } from "@lazarus/core/platform";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -62,9 +63,10 @@ for (const k of ["LZ_FUNDER_MNEMONIC", "LZ_FUNDER_PRIVATE_KEY", "LZ_FUNDER_RECOV
   if (v) env[k] = v.trim();
 }
 for (const file of FILES) {
-  const mode = statSync(file).mode & 0o777;
-  if (mode & 0o077) {
-    console.error(`${file} must be mode 600 (run: chmod 600 ${file})`);
+  try {
+    assertPrivate(file);
+  } catch (e: any) {
+    console.error(e.message);
     process.exit(1);
   }
   for (const line of readFileSync(file, "utf8").split("\n")) {

@@ -72,7 +72,9 @@ export async function withAccountLock<T>(acc: UnifiedAccount, fn: () => Promise<
       closeSync(fd);
       break;
     } catch (e: any) {
-      if (e?.code !== "EEXIST") throw e;
+      // Windows reports EPERM/EBUSY while another process is deleting the lock: same as "held".
+      const held = e?.code === "EEXIST" || (process.platform === "win32" && ["EPERM", "EBUSY"].includes(e?.code));
+      if (!held) throw e;
       try {
         if (Date.now() - statSync(path).mtimeMs > staleMs) unlinkSync(path);
       } catch {}

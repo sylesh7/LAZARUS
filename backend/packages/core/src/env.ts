@@ -1,7 +1,9 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { deriveUnifiedAccount, type UnifiedAccount } from "@qorechain/sdk";
+import { assertPrivate, renameReplace } from "./platform.js";
 
 /**
  * Load `backend/.env` into process.env BEFORE any setting below is read.
@@ -18,7 +20,7 @@ import { deriveUnifiedAccount, type UnifiedAccount } from "@qorechain/sdk";
  */
 function loadDotEnv(): void {
   // this file is packages/core/src/env.ts → the workspace root is three up
-  const file = new URL("../../../.env", import.meta.url).pathname;
+  const file = fileURLToPath(new URL("../../../.env", import.meta.url));
   if (!existsSync(file)) return;
   for (const raw of readFileSync(file, "utf8").split("\n")) {
     const line = raw.trim();
@@ -72,8 +74,7 @@ export type HostRole = (typeof HOST_ROLES)[number];
 /** Reads ~/.lazarus/keys.env, refusing a file that group/others can read. */
 export function readKeyFile(): Record<string, string> {
   if (!existsSync(KEYS_FILE)) throw new Error(`No key file at ${KEYS_FILE}. Create it with: pnpm keys:new`);
-  const mode = statSync(KEYS_FILE).mode & 0o777;
-  if (mode & 0o077) throw new Error(`${KEYS_FILE} must be mode 600 (run: chmod 600 ${KEYS_FILE})`);
+  assertPrivate(KEYS_FILE);
   const out: Record<string, string> = {};
   for (const line of readFileSync(KEYS_FILE, "utf8").split("\n")) {
     const m = line.match(/^\s*(LZ_[A-Z0-9_]+)\s*=\s*"?([^"]*)"?\s*$/);
@@ -115,7 +116,7 @@ export function writeJson(path: string, value: unknown): void {
   mkdirSync(dirname(path), { recursive: true });
   const tmp = `${path}.tmp-${process.pid}`;
   writeFileSync(tmp, JSON.stringify(value, replacer, 2));
-  renameSync(tmp, path);
+  renameReplace(tmp, path);
 }
 
 export function readJson<T>(path: string, fallback: T): T {
