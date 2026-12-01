@@ -834,3 +834,139 @@ Every number in that first answer came from the facts object. The model was give
 3. **The evidence pack reports takeover timing as well as resume timing,** and the total resurrection count, because the median of one measured run is not a statistic and the document should not imply that it is.
 
 **Measured numbers now in `COSTS.md`:** ≈ 275 QOR of fees across 1,024 transactions; a post is ≈ 0.105 QOR; `recordTakeover` ≈ 0.17; the `demo` profile ≈ **47 QOR/hour/agent**, `steady` ≈ 15, paused **0**. And the ratio that matters: **439 takeover requests and 249 approvals for 50 actual takeovers** — the rank-stagger rule not applying to a long-dead lease, which is the single biggest saving available.
+
+---
+
+### D39 — `dev:down` never killed the operator · 30 Nov 2026
+
+| File | Change |
+|---|---|
+| `scripts/dev-down.sh` | rewritten: kills the operator, TERM-then-KILL, sweeps orphans by checkout path, verifies |
+| `scripts/dev-up.sh` | teardown delegated to `dev-down.sh`; waits for `caches warm`; names an underfunded host and prints the command that fixes it |
+
+**The operator was missing from both `pkill` patterns.** `dev:down` printed `done` and the operator kept running. It holds no port, so every status table in this project reported it dead while it carried on submitting batches at ≈ 0.11 QOR each. That is where OPERATOR's unexplained drain from 161 → 109 QOR came from, and it was found only by listing processes by hand after a teardown that claimed success.
+
+**Three fixes beyond adding the missing name:**
+
+1. **Orphans are swept by checkout path, not by service name.** The pattern list missed the operator because it matched `pnpm --filter @lazarus/operator start` — but when that wrapper dies first, its `tsx src/main.ts` child survives with a command line that matches none of the service patterns. Name-based matching cannot see that process; path-based matching can. The script's own pid and its pnpm parent are excluded, or it would kill itself partway through and leave exactly the orphans it exists to prevent.
+2. **SIGTERM, wait, then SIGKILL.** The API saves its ~18MB inbox feed synchronously on SIGTERM. Killing it faster than that write costs a multi-minute rebuild from the chain on the next start. `dev:down` now waits up to 12s for the save and then reports the cache's age and size, because a silently missing cache is indistinguishable from a slow console.
+3. **One teardown path.** `dev:up` had its own duplicate pattern list. The two drifted — that is how the operator went missing from one and not the other — so `dev:up` now calls `dev-down.sh`.
+
+**`dev:up` now waits for `caches warm` rather than for the port.** Binding :7300 is not the same as being ready: the port came up in 4s and the first page load still blocked for minutes behind the cold-feed warm-up. Waiting for the port and then handing over was an instruction to open the console at the one moment it was guaranteed to be slow.
+
+---
+
+### D40 — the inbox was replayed for nobody, twice, every start · 30 Nov 2026
+
+| File | Change |
+|---|---|
+| `packages/core/src/mirror.ts` | `executed` tracking is opt-in; ledger state snapshotted to disk |
+| `services/api/src/mirror.ts` | **new** — the API's single mirror |
+| `services/api/src/read.ts`, `voice.ts` | both use that one instance |
+| `services/api/src/main.ts` | snapshot saved on SIGINT/SIGTERM |
+| `services/content/src/main.ts` | opts in to `track`, the only consumer of `executed` |
+| `services/host/src/main.ts`, `gates/checks/p14.ts`, `p17.ts` | named snapshots |
+| `scripts/mirror-selftest.ts` | `pnpm mirror:selftest` |
+
+Measured on the real 3,404-entry feed:
+
+```
+A full replay, tracking on    179.4s     <- what it did
+B full replay, tracking off    77.5s     <- dropping the unread root()
+D restored from a snapshot      0.06s    <- with persistence
+```
+
+**Three defects, all of them work done for no reader:**
+
+1. **`root()` ran twice per entry to populate a field the process never read.** It exists only to answer "did this entry change the ledger", which is `executed`, and `executed` has exactly one consumer in the codebase: the content service's payment check. The API and the hosts never touch it. `root()` rebuilds a Merkle tree over every account, so **57% of the replay was computed for nobody.** Tracking is now opt-in, and the self-test asserts the ledger is bit-identical with it off.
+2. **The API built TWO mirrors.** `read.ts` and `voice.ts` each did `new Mirror(feed)`, so one process replayed the same 3,404 entries twice into byte-identical state. It stayed hidden because `voice.ts` never calls a method on its mirror — it only passes it to `summarize`, so searching for `mirror.` finds nothing. There is one correct instance per (process, rollup, feed), so construction moved behind `apiMirror()`.
+3. **The feed was cached and the mirror was not.** Half the cold-start problem had been solved and the other half left in place, which is why fixing `feed.sync` moved the wait from 7.5 minutes to 4 and no further.
+
+**A snapshot is state without its derivation, so it is checked before it is trusted.** `tipPayloadHash` must match the feed's entry at `appliedSeq` — if the feed was rebuilt and diverged, the snapshot describes a state this feed never passed through. The stored root must match the root recomputed from the restored accounts. A snapshot ahead of the feed head is refused outright, since replaying onto it would double-apply entries. Any failure replays from sequence 1 rather than repairing. `pnpm mirror:selftest` proves a restored snapshot equals a full replay on every field — root, balances, nonces, withdrawals, `executed`.
+
+**What this does not fix:** seven processes each hold their own feed and mirror for the same inbox, so the *first* start after this change pays seven simultaneous replays and took 248s contended. Every start after that is seconds. Sharing one derivation across services is a real design change, not a tuning fix, and is not attempted here.
+
+---
+
+### D41 — the cache that protected startup was overwriting itself · 30 Nov 2026
+
+| File | Change |
+|---|---|
+| `packages/core/src/feed.ts` | a cache is never replaced by one that has read less of the inbox |
+
+**On disk, after an evening of restarts:**
+
+```
+lazarus-1-watchtower.json   3,444 entries   19431KB
+lazarus-1-host-HOST_A.json  3,444 entries   19431KB
+lazarus-1-api.json             64 entries     348KB   <--
+```
+
+`sync()` self-heals a cache it cannot authenticate by resetting to sequence 1 and re-reading. That is right. But the rebuild then checkpoints its progress (D38), and `save()` runs on shutdown (also D38) — so a feed 64 entries into a rebuild **wrote itself over a complete 3,444-entry cache**. The next start had nothing to resume from and replayed the entire chain history: minutes of CPU, a hot laptop, and the exact symptom the cache was added to prevent. Both halves were added as performance fixes; together they deleted the thing they were protecting.
+
+The guard is not "never persist during a rebuild" — a rebuild that gets further than the file should win, and a cache proven inconsistent at load sets `persistedNext` to 0 so anything may replace it. The rule is only that **persisted progress must not go backwards**, and it applies to `force` as well, because shutdown is where the damage was being done deliberately.
+
+**Found by reading the file sizes, not the code.** Every service shares this class, and the question "why is only the API's cache small" named the bug immediately.
+
+---
+
+### D42 — the feed was synced from two places at once · 30 Nov 2026
+
+| File | Change |
+|---|---|
+| `packages/core/src/feed.ts` | one sync at a time; concurrent callers join it |
+
+`InboxFeed` keeps three fields that must agree — `entries`, `next`, and `acc`, the accumulator at `next-1` — and `syncOnce` advances all three as it reads. It was never reentrant, and the API called it from two places simultaneously: the events loop every 3 seconds (`events.ts:119`) and `syncSoft` on both the startup warm-up and every read. Two interleaved syncs append to `entries` while both advance `next`.
+
+**Every feed fault chased this evening descends from that one omission:**
+
+- the cache holding `next: 2414` with 2417 entries (D25) — blamed there on two API *processes* sharing a scope across a restart, which is why the "fix" never stopped it happening. It is two calls inside one process.
+- the accumulator mismatch that follows, because every later range is then authenticated against the wrong `acc`.
+- the self-heal rebuild that mismatch triggers, which overwrote a complete 3,444-entry cache with a 64-entry one (D41).
+- a sync that simply stopped: 13 REST calls, then silence at 0% CPU with `feed ready` never logged.
+
+A joining caller receives the same `fresh` array, which is correct — those entries are new to it, and they are returned exactly once because only one sync produced them.
+
+---
+
+### D43 — the warm-up was chasing a head that recedes · 30 Nov 2026
+
+| File | Change |
+|---|---|
+| `services/api/src/main.ts` | caches warm from the cached feed; the sync catches up behind them |
+| `packages/core/src/polite.ts` | `LZ_TRACE_FETCH=1` counts REST calls per endpoint shape |
+| `scripts/feed-diag.ts` | times one sync in isolation |
+
+`dev:up` sat at "waiting for caches to warm" until it gave up at 240s, with the API at 0% CPU. Measured, the cause is not a bug but a rate:
+
+```
+cached head 3471 -> chain head 3502   (gap 31)
+sync OK in 40.8s — 31 fresh entries
+```
+
+**1.3 seconds per inbox entry.** Every read in a process is spaced 140ms by `politeFetch`, seven LAZARUS services share one public endpoint, and five hosts post heartbeats continuously — so the inbox head advances at roughly the rate the API can read it. The warm-up chained off `syncSoft`, so "caches warm" could not be logged until a sync *completed*, and a sync completing is not something this deployment can promise.
+
+**This also corrects an earlier claim.** D32 and D37 parallelised the host fan-out and the batch paging with `Promise.all`, described as the reason a request fell from 31s to 8s. `politeFetch` serialises every request in the process to one 140ms slot, so those calls were never concurrent — `Promise.all` only changed the order they queued in. The gain came from the caching, not from the parallelism.
+
+Being a few entries behind is the intended state of this service: that is what `syncSoft` exists for, and nothing unauthenticated is ever served. The caches are therefore built from the feed already on disk, and the sync advances behind them. **`caches warm` now logs in 24s and every endpoint answers in about 1ms.**
+
+---
+
+### D44 — "operator DOWN" with no reason given · 1 Dec 2026
+
+| File | Change |
+|---|---|
+| `scripts/dev-up.sh` | names any service that hit its budget floor, its balance against that floor, and the command that fixes it |
+
+`dev:up` reported `operator DOWN` and nothing else. The cause was in `logs/operator.log`:
+
+```
+balance 49572714   floor 50000000   -> exit 78
+```
+
+**49.57 QOR against a 50 QOR floor.** The operator's floor is ten times a host's, and unlike a host it holds no port, so every status check in this project could only ever say "DOWN". D39 added a floor explanation, but only for `HOST_*` — the two services most likely to be misread were left out.
+
+Two details the first version of this got wrong, both caught before it shipped:
+
+1. **The service name is not the role name.** `watchtower` is funded as `WATCHER`, and `pnpm pay` rejects anything outside `ROLES` — so printing the service name would have handed over a command that fails. The mapping is explicit now.
+2. **Clearing the floor by 1 QOR is not a fix.** The operator spends ≈0.11 QOR per batch, so topping up to 50.5 means exiting again minutes later, mid-demo. The suggested amount clears the floor by 30.

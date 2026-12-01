@@ -6,3 +6,6 @@ contracts/typechain-types/
 .env
 .DS_Store
 .lazarus-tmp/
+
+# dev-up.sh service logs
+logs/

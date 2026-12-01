@@ -17,6 +17,15 @@ export interface AgentSummary {
 }
 
 export interface AgentDetail extends AgentSummary {
+  /**
+   * The owner key hash the CONTRACT holds for this agent. The console compares
+   * it with the hash of the key it has registered, so it can disable owner
+   * controls for an agent that is not yours instead of letting the click fail:
+   * `/v1/actions/prepare` rejects that case with 403 ("this owner does not own
+   * that agent"), which is the right answer but a poor thing to learn from a
+   * button. Served because the UI needs it, not because the chain volunteers it.
+   */
+  ownerKeyHash: `0x${string}`;
   hosts: { role: string; evm: string; state: HostState; bond: string; slashed: boolean; rank: number }[];
   wallet: `0x${string}`;
   threshold: number;
@@ -87,4 +96,16 @@ export interface VoiceReply {
     | "unknown";
   /** The frontend turns this into /v1/actions/prepare + Touch ID. Voice never acts on its own. */
   proposal?: { kind: string; agentId?: string; args?: Record<string, unknown> };
+}
+
+/**
+ * The paid page catalog, as `/v1/catalog` serves it (proxied from the content
+ * service). `error` is set instead of a non-200 when the content service cannot
+ * be reached, so the page picker can degrade without failing the console.
+ */
+export interface Catalog {
+  provider: string;
+  priceUqor: string;
+  pages: { id: number; title: string }[];
+  error?: string;
 }

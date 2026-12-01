@@ -46,7 +46,13 @@
     "owner:audit": "tsx scripts/owner-audit.ts",
     "api": "pnpm --filter @lazarus/api start",
     "demo:run": "tsx scripts/demo-run.ts",
-    "evidence:pack": "tsx scripts/evidence-pack.ts"
+    "evidence:pack": "tsx scripts/evidence-pack.ts",
+    "dev:up": "bash scripts/dev-up.sh",
+    "dev:down": "bash scripts/dev-down.sh",
+    "dev:logs": "tail -f logs/*.log",
+    "mirror:selftest": "tsx scripts/mirror-selftest.ts",
+    "share:bundle": "bash scripts/share-bundle.sh",
+    "run:fill": "bash scripts/run-md-fill.sh"
   },
   "dependencies": {
     "@cosmjs/stargate": "0.39.0",

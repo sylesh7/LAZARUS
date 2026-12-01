@@ -19,7 +19,28 @@ async function slot(): Promise<void> {
   if (at > now) await new Promise((r) => setTimeout(r, at - now));
 }
 
+/**
+ * Count REST calls per endpoint shape when LZ_TRACE_FETCH=1.
+ *
+ * Every read is spaced 140ms, so the number of calls IS the latency: a request
+ * making 2,000 of them cannot finish in under ~5 minutes no matter how it is
+ * parallelised, because `Promise.all` only queues behind the same spacer.
+ */
+const TRACE = process.env.LZ_TRACE_FETCH === "1";
+const counts = new Map<string, number>();
+const shape = (u: string) =>
+  u.replace(/^https?:\/\/[^/]+/, "").replace(/0x[0-9a-fA-F]+/g, ":hex").replace(/\/\d+/g, "/:n");
+if (TRACE) {
+  setInterval(() => {
+    const top = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12);
+    const total = [...counts.values()].reduce((a, b) => a + b, 0);
+    console.error(`[fetch-trace] total=${total}`);
+    for (const [k, n] of top) console.error(`[fetch-trace]   ${n}\t${k}`);
+  }, 15_000).unref();
+}
+
 export async function politeFetch(url: string, init: RequestInit = {}): Promise<Response> {
+  if (TRACE) counts.set(shape(url), (counts.get(shape(url)) ?? 0) + 1);
   const headers = { "User-Agent": "lazarus/0.1", ...((init.headers as Record<string, string>) ?? {}) };
   let wait = 1000;
   for (let attempt = 1; ; attempt++) {

@@ -22,7 +22,7 @@ const peers = loadPeers();
 const token = peerToken();
 const blobs = new BlobStore(join(stateDir(`host-${role}`), "blobs"));
 const feed = new InboxFeed(undefined, `host-${role}`);
-const mirror = new Mirror(feed);
+const mirror = new Mirror(feed, undefined, { name: `host-${role}` });
 const daemon = new Daemon({
   role,
   me,

@@ -3,3 +3,9 @@ node_modules/
 *.log
 
 .claude/settings.local.json
+
+# Next.js codegen for AI agents (regenerated on dev)
+frontend/AGENTS.md
+
+# Holds real keys after scripts/run-md-fill.sh - never commit.
+RUN.md

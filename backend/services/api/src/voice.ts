@@ -1,10 +1,11 @@
 import type { FastifyInstance } from "fastify";
+import { syncSoft } from "./soft.js";
 import type { Hex } from "viem";
 import { makeLLM } from "@lazarus/core/llm";
 import { listAgents } from "@lazarus/core/genesis";
 import type { InboxFeed } from "@lazarus/core/feed";
-import { Mirror } from "@lazarus/core/mirror";
 import { summarize } from "./read.js";
+import { apiMirror } from "./mirror.js";
 import type { VoiceReply } from "./types.js";
 
 const INTENTS = [
@@ -47,7 +48,7 @@ export function classify(text: string): VoiceReply["intent"] {
  * write path at all, so no prompt can talk it into one.
  */
 export function voiceRoutes(app: FastifyInstance, feed: InboxFeed) {
-  const mirror = new Mirror(feed);
+  const mirror = apiMirror(feed);
   app.post<{ Body: { text: string; agentId?: Hex } }>("/v1/voice/intent", async (req): Promise<VoiceReply> => {
     const text = String(req.body?.text ?? "");
     const agentId = req.body.agentId ?? (listAgents().at(-1)?.agentId as Hex | undefined);
@@ -62,7 +63,7 @@ export function voiceRoutes(app: FastifyInstance, feed: InboxFeed) {
       if ((INTENTS as readonly string[]).includes(w)) intent = w;
     }
     if (!agentId) return { intent, say: "You have no agents yet. Say: create a new agent." };
-    await feed.sync();
+    await syncSoft(feed, app.log);
     const d = await summarize(feed, mirror, agentId);
     const facts = {
       name: d.name,

@@ -138,12 +138,38 @@ export async function rollupIdTaken(rollupId: string): Promise<boolean> {
   return (await listRawRollups()).some((r) => r.rollupId === rollupId);
 }
 
-const PRUNED = /no longer holds the accumulator|posted_data\/\S+ failed: 404/;
+/**
+ * Errors that mean "this range cannot be authenticated ON ITS OWN", not "the
+ * data is wrong".
+ *
+ * D27: the accumulator-mismatch message belongs here too. Posted data is
+ * pruned after the chain's retention window, so as the chain advances, older
+ * inbox entries stop being readable — and the chain reports that as
+ *   "the entries read back for lazarus-1 do not match the chain's inbox
+ *    accumulator at 960"
+ * rather than as a 404. The old regex only matched the 404 and the "no longer
+ * holds" wording, so the recovery below never ran for by far the most common
+ * form, and /v1/agents returned 500 intermittently — more often over time, as
+ * more history aged out. Reading on to the head fixes it for the same reason it
+ * fixes a pruned record: the accumulator is a hash chain, so the head's
+ * accumulator authenticates every earlier entry.
+ */
+const UNVERIFIABLE_RANGE = /no longer holds the accumulator|posted_data\/\S+ failed: 404|do not match the chain's inbox accumulator/;
 
 /**
- * fetchQledgerEntries that survives a pruned posted-data record at `to`:
- * read on to the inbox head (whose accumulator authenticates every earlier
- * entry, being a hash chain) and return only the requested range.
+ * `fetchQledgerEntries` that survives a range it cannot authenticate on its
+ * own: read on PAST it — the accumulator is a hash chain, so a later
+ * accumulator authenticates every earlier entry — and return only the range
+ * asked for.
+ *
+ * D28: the inbox is unverifiable at BOTH ends — old entries have had their
+ * posted data pruned, the newest have not settled into the node's transaction
+ * index — so this recovery can itself fail when the tip is unsettled. Retrying
+ * with progressively older heads was tried and rejected: it costs a full range
+ * fetch per attempt and made API startup so slow it never bound its port. A
+ * momentarily unreadable chain is handled where it belongs instead, in the read
+ * API (`syncSoft`), which serves the feed it already has rather than failing
+ * the request.
  */
 export async function fetchEntriesSafe(
   rest: RestClient,
@@ -152,7 +178,7 @@ export async function fetchEntriesSafe(
   try {
     return await fetchQledgerEntries(rest, input);
   } catch (err) {
-    if (!PRUNED.test(String((err as Error)?.message ?? err))) throw err;
+    if (!UNVERIFIABLE_RANGE.test(String((err as Error)?.message ?? err))) throw err;
     const head = BigInt((await rest.getInbox(input.rollupId)).headSequence);
     const to = BigInt(input.to);
     if (head <= to) throw err;

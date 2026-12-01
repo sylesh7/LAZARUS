@@ -11,7 +11,7 @@ import { PAGES, PRICE_UQOR } from "./pages.js";
 const log = logger("content");
 const provider = providerL2();
 const feed = new InboxFeed(undefined, "content");
-const mirror = new Mirror(feed);
+const mirror = new Mirror(feed, undefined, { track: true, name: "content" });
 const used = new Set<string>();
 
 async function sync() {
@@ -52,6 +52,18 @@ app.get<{ Params: { id: string }; Querystring: { seq?: string } }>("/pages/:id",
   return reply.code(402).send({ error: "payment not seen in time" });
 });
 
-await sync();
+// D30: bind the port BEFORE the first sync, not after.
+//
+// A cold feed means reading the whole inbox — thousands of entries, each a REST
+// round trip, while the API and five hosts compete for the same endpoint. The
+// content service was taking minutes to bind :7200, so `/catalog` was dead and
+// the console's page picker showed nothing, even though serving the catalog
+// needs no chain data at all. Payment checks DO need the feed, and they already
+// call `sync()` themselves per request (the retry loop above), so they stay
+// correct while it catches up: an unsynced feed reports "not in inbox yet" and
+// the loop waits, exactly as it does for a payment that has not landed.
 await app.listen({ port: Number(process.env.LZ_CONTENT_PORT ?? 7200), host: "0.0.0.0" });
 log("start", { provider: provider.accountId });
+sync()
+  .then(() => log("feed-ready", { head: feed.head.toString() }))
+  .catch((e: unknown) => log("feed-sync-failed", { error: String((e as Error)?.message ?? e) }));
