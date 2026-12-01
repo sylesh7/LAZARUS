@@ -9,3 +9,6 @@ frontend/AGENTS.md
 
 # Holds real keys after scripts/run-md-fill.sh - never commit.
 RUN.md
+
+# Role keys and host state (LAZARUS_HOME). Never commit.
+.lazarus/

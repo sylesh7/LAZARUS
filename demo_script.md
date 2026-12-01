@@ -7,11 +7,11 @@ Part 1 is setup, Part 2 is the recording order, Part 3 is the edited video (what
 **Rules**
 
 - Run the stack on **one machine only**. The same host keys on two machines can sign conflicting heartbeats, and that permanently slashes a host.
-- **The demo agent is `researcher-3`.** None of its five hosts is slashed, so a takeover needs three of the four backups. Don't kill `researcher-1`: `HOST_E` is slashed there, which leaves no spare host.
-- `researcher-3` has a 45-block lease (about 60 s), so recovery takes longer than on a demo-profile agent. Film it uncut and speed it up in the edit.
+- **The demo agent is `researcher-2`**: 4.2 QOR, no slashed hosts, and a 15-block lease (about 20 s). Don't use `researcher-3` (its current wallet is empty) or `researcher-1` (`HOST_E` is slashed there, so no spare host).
+- Its task is already finished (step 7). The kill shows the holder, epoch, funds and memory coming back, not work resuming.
 - Never run `pnpm attack:bad-batch` or `pnpm attack:clone`. Both already ran; show their evidence.
 - Never show `RUN.md`, `.env` or `keys.env` on screen.
-- Running costs QOR the whole time (the steady profile was measured at about 15 QOR per hour per agent). Shut down as soon as you finish.
+- Running costs QOR the whole time (the demo profile was measured at about 47 QOR per hour). Shut down as soon as you finish.
 
 ---
 
@@ -43,10 +43,10 @@ cp -n evidence/evidence.ndjson ~/.lazarus/evidence.ndjson
 **On Austin's Mac**, in one terminal. It stops anything already running, starts all services and prints a status table:
 
 ```bash
-LZ_SKIP_AGENTS=researcher-1,researcher-2 pnpm dev:up
+LZ_SKIP_AGENTS=researcher-1,researcher-3 pnpm dev:up
 ```
 
-Check that the last lines say `skipping agents: researcher-1,researcher-2`, and that all five hosts, `watchtower` and `operator` say `up`. Don't start until they do. If it prints a `pnpm pay` command, agree on it first: that command moves real testnet funds.
+Check that the last lines say `skipping agents: researcher-1,researcher-3`, and that all five hosts, `watchtower` and `operator` say `up`. Don't start until they do. If it prints a `pnpm pay` command, agree on it first: that command moves real testnet funds.
 
 Watch the logs in a second terminal:
 
@@ -69,7 +69,7 @@ pnpm watchtower
 pnpm operator
 ```
 ```bash
-LZ_ALLOW_DIE=1 LZ_SKIP_AGENTS=researcher-1,researcher-2 pnpm hosts:local HOST_A HOST_B HOST_C HOST_D HOST_E
+LZ_ALLOW_DIE=1 LZ_SKIP_AGENTS=researcher-1,researcher-3 pnpm hosts:local HOST_A HOST_B HOST_C HOST_D HOST_E
 ```
 
 Name all five hosts. Without names, `hosts:local` starts only A, B and C.
@@ -84,7 +84,7 @@ pnpm install
 pnpm keys:protect
 pnpm env:check
 pnpm accounts
-$env:LZ_SKIP_AGENTS = "researcher-1,researcher-2"
+$env:LZ_SKIP_AGENTS = "researcher-1,researcher-3"
 pnpm stack:check
 pnpm stack:up --only-machine
 ```
@@ -114,7 +114,7 @@ Use port **5173**. The API's default CORS and passkey origin is `http://localhos
 
 ```bash
 cd lazarus/backend
-export AGENT=0x41e0c9c90b484e762bb35be889e4ccfa6edf8255dc1ca68ae62621dc21ab2fa0
+export AGENT=0xa9edf3ca8e1841ad5dec4d69953bf89dec181f7a32f06dee30c542959d933038
 curl -s localhost:7300/health
 curl -s localhost:7300/v1/agents/$AGENT | python3 -m json.tool | head -40
 for p in 7101 7102 7103 7104 7105; do lsof -nP -iTCP:$p -sTCP:LISTEN >/dev/null && echo "$p up" || echo "$p DOWN"; done
@@ -123,7 +123,7 @@ for p in 7101 7102 7103 7104 7105; do lsof -nP -iTCP:$p -sTCP:LISTEN >/dev/null 
 If the agent is paused, resume it. Always pass `--name`, so the command can't act on another agent:
 
 ```bash
-pnpm owner:action --action resume --name researcher-3
+pnpm owner:action --action resume --name researcher-2
 ```
 
 - [ ] `alive` is true, and all five ports are up
@@ -138,8 +138,8 @@ pnpm owner:action --action resume --name researcher-3
 | Tab | Address |
 |---|---|
 | 1 | `http://localhost:5173/` |
-| 2 | `http://localhost:5173/agents/0x41e0c9c90b484e762bb35be889e4ccfa6edf8255dc1ca68ae62621dc21ab2fa0` |
-| 3 | `http://localhost:5173/live?agent=0x41e0c9c90b484e762bb35be889e4ccfa6edf8255dc1ca68ae62621dc21ab2fa0` |
+| 2 | `http://localhost:5173/agents/0xa9edf3ca8e1841ad5dec4d69953bf89dec181f7a32f06dee30c542959d933038` |
+| 3 | `http://localhost:5173/live?agent=0xa9edf3ca8e1841ad5dec4d69953bf89dec181f7a32f06dee30c542959d933038` |
 | 4 | `http://localhost:5173/rollup` |
 | 5 | `http://localhost:5173/watchtower` |
 | 6 | Tab 2's address + `/memory` |
@@ -153,14 +153,14 @@ Keep `?agent=` in tab 3, so the page can't switch to another agent.
 
 Film clips silently and add the voice afterwards.
 
-1. **Clip A, the kill (film first).** Tab 3, one uncut take. Start 10 seconds before the click. Stop once the new holder is shown and the timeline has a new CHECKPOINT. Allow 5 minutes.
+1. **Clip A, the kill (film first).** Tab 3, one uncut take. Start 10 seconds before the click. Stop once the new holder is shown, the wallet reads the same amount as before, and the Memory page loads. Check the wallet before using the take. Allow 5 minutes.
 2. **Clip B, proof.** Click the takeover transaction and let the explorer load. Show tab 2 with the new holder and epoch.
 3. **Clip C, the pages.** Tabs 1, 4, 5, 6 and 7, about 25 seconds each, scrolling slowly.
 
 Click **Stop HOST_x** in the browser. If the button fails, use this:
 
 ```bash
-pnpm tsx scripts/kill-holder.ts 0x41e0c9c90b484e762bb35be889e4ccfa6edf8255dc1ca68ae62621dc21ab2fa0
+pnpm tsx scripts/kill-holder.ts 0xa9edf3ca8e1841ad5dec4d69953bf89dec181f7a32f06dee30c542959d933038
 ```
 
 ### Before any second take
@@ -168,7 +168,7 @@ pnpm tsx scripts/kill-holder.ts 0x41e0c9c90b484e762bb35be889e4ccfa6edf8255dc1ca6
 The killed host stays down. Restart it first (replace `HOST_D` with the one you killed):
 
 ```bash
-LZ_ALLOW_DIE=1 LZ_SKIP_AGENTS=researcher-1,researcher-2 pnpm hosts:local HOST_D
+LZ_ALLOW_DIE=1 LZ_SKIP_AGENTS=researcher-1,researcher-3 pnpm hosts:local HOST_D
 ```
 
 Don't run `pnpm dev:up` for this: it stops every service first. Wait until the host is listed as Backup, the agent is Alive, and at least 90 seconds have passed since the last kill.
@@ -212,7 +212,7 @@ Say the host and epoch that are actually on screen; they change with every takeo
 **Show:** Clip B. New holder, epoch + 1, then the transaction in the explorer.
 
 **Say:**
-> It's back on a different host, in a new epoch. Its funds moved to a fresh wallet, and it continues from its last encrypted checkpoint. And here is the takeover transaction.
+> It's back on a different host, in a new epoch. Its funds moved to a fresh wallet, and its memory is restored from the last encrypted checkpoint. And here is the takeover transaction.
 
 ### 1:50–2:08 · The rollup
 
@@ -266,7 +266,7 @@ Pause the agent **while the hosts are still running**:
 
 ```bash
 cd lazarus/backend
-pnpm owner:action --action pause --name researcher-3
+pnpm owner:action --action pause --name researcher-2
 ```
 
 Check the page shows Paused, then stop everything. `dev:down` stops services but doesn't pause the agent, so don't skip the pause:
