@@ -4,6 +4,8 @@
 
 > Status, honestly: the resurrection is **live and measured** on QoreChain Diana, and all four paid demos (batch fraud, cloned host, Rewind, Forget) **have run on chain**. The two-machine deployment is written but **not yet run**. See [Where we stand](#where-we-stand).
 
+**Live site:** [lazarus-ten.vercel.app](https://lazarus-ten.vercel.app) — the frontend, deployed on Vercel. The app pages read a backend that is set up on Railway but **not running yet** (see [Deploying](#deploying)); until it is, they show "API unreachable", and the live run is in the demo video and on the explorer links below.
+
 ---
 
 ## The one-paragraph version
@@ -101,13 +103,29 @@ pnpm gate 25           # kills a holder and measures the resurrection
 
 `pnpm gate <0..34>` is cumulative: it re-runs every earlier phase's checks. `unit` checks are offline, `read` checks hit the chain for free, and `paid` checks spend QOR once and then re-verify the saved result, so a re-run never re-spends.
 
+## Deploying
+
+**Frontend (Vercel).** From `frontend/`: `vercel deploy --prod`, with `NEXT_PUBLIC_LZ_API` set to the backend URL and `NEXT_PUBLIC_LZ_MOCK=0`. Live at [lazarus-ten.vercel.app](https://lazarus-ten.vercel.app).
+
+**Backend (Railway).** [`backend/Dockerfile`](backend/Dockerfile) runs the whole stack (operator, five hosts, watchtower, content, API) in one container through [`backend/deploy/railway-start.sh`](backend/deploy/railway-start.sh):
+
+- No keys are in the image. `keys.env`, `deployments.json`, `hosts.json` and `state/` go on a volume at `/data/.lazarus`, uploaded over `railway ssh`; the container waits until they are there.
+- It runs the same preflight as `pnpm stack:up --only-machine`, including the 45 s inbox watch for another machine posting, and streams every service log to Railway.
+- `LZ_ORIGIN` and `LZ_RP_ID` must be the frontend's domain, so CORS and passkeys work. A passkey registered on `localhost` has to be registered again there.
+- The funder keys are not needed by any service and are not uploaded.
+
+Status: the image builds, the preflight passed (3 agents, 527 checkpoint blobs, inbox steady), and all nine services started, then the container hit its **1 GB memory limit** on Railway's trial tier. Each service loads a 20–27 MB inbox cache, so the stack needs a plan with more memory (Hobby: 8 GB). The deployment is taken down until then.
+
+**One machine only.** Two machines running the same host keys post conflicting heartbeats, which looks like a clone, and the bond is slashed. Never run the stack locally while the Railway service is up.
+
 ## Where we stand
 
 | | |
 |---|---|
 | **Live and measured** | resurrection (66 s / 99 s on 28 Nov; 98 s / 109 s on 1 Dec), 120 takeovers recorded on chain, anchored batches, a paid L1 withdrawal, verified receipts, the watchtower on both watches, the owner API, the read API + SSE, voice with GPT |
 | **Ran live on chain** | the fraud demo (forged batch challenged, 1,000 QOR bond lost), the clone demo (cloned host slashed), the owner's Rewind and Forget (each with its memory surgery) |
-| **Written, not yet run** | the two-machine VPS topology. Everything above ran as five host processes on one machine |
+| **Deployed** | the frontend on Vercel ([lazarus-ten.vercel.app](https://lazarus-ten.vercel.app)) |
+| **Written, not yet run** | the two-machine VPS topology, and the one-container Railway backend (blocked on the trial tier's 1 GB memory). Everything above ran as five host processes on one machine |
 | **Cost lesson** | the hosts once burned down to ~0.03 QOR each running unattended overnight; that bill paid for the budget guard. See [COSTS.md](COSTS.md) |
 
 ## Documents

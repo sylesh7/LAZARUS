@@ -6,7 +6,7 @@ export default function Header() {
       content={{
         languageSwitch: {
           label: "Language",
-          languages: { en: "English", de: "Deutsch" },
+          languages: { en: "English" },
         },
         ratingBadge: {
           href: "https://github.com/sylesh7/LAZARUS",

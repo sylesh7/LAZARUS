@@ -1,0 +1,12 @@
+node_modules
+**/node_modules
+.lazarus
+.lazarus-tmp
+.env
+*.env
+logs
+*.log
+contracts/artifacts
+contracts/cache
+contracts/typechain-types
+.git
