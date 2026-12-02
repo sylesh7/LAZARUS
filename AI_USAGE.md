@@ -20,7 +20,7 @@ Agent cost, measured: 111 in / 53 out tokens per call, ≈ $0.000134 — about 7
 
 **Verified by hand, not taken on trust:**
 
-- Every on-chain claim has a transaction in `evidence/EVIDENCE.md` — 1,024 of them across 30 kinds.
+- Every on-chain claim has a transaction in [`backend/evidence/EVIDENCE.md`](backend/evidence/EVIDENCE.md) — 1,267 of them across 43 kinds (29 Nov); the live log has passed 2,700 since.
 - The wire codec is pinned by golden digest tests; the digests were computed independently of the encoder.
 - The resurrection claim is a *measurement*, not an assertion: a host was killed mid-task at step 3 of 6 and the numbers (66.1 s to takeover, 99.5 s to resumed work at the same step) come from a gate that reads the chain.
 - Two bugs that no test which never resurrects an agent could find were caught by running it: `MemoryGraph.from` trusting a non-topological node order (a host held an agent and failed to start it every tick for 100 s while heartbeating normally — a perfectly healthy-looking agent doing nothing), and a new holder never pinning the state it inherited.
