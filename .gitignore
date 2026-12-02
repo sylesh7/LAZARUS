@@ -12,3 +12,5 @@ RUN.md
 
 # Role keys and host state (LAZARUS_HOME). Never commit.
 .lazarus/
+
+DemoVideo
